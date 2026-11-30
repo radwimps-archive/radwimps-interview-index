@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 const PAGES = ["index.html", "history.html", "members.html", "setlist.html", "maker.html", "404.html"];
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 
-for (const page of PAGES) {
+for (const page of [...PAGES, "closing.html"]) { // closing.html は公開しないが、写す元なので同じ決まりを確かめる
   test(`${page}：CSP が書かれている`, () => {
     const m = read(page).match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
     assert.ok(m, "CSP の <meta> がありません");
@@ -51,4 +51,8 @@ test("tools/build.sh：すべてのページ（404.html も）をまとめ、読
 test("ページの一覧（PAGES）が、いちばん上の階層の .html と同じ（足したページがテストから漏れないように。closing.html は公開しないので除く）", () => {
   const files = readdirSync(new URL("../", import.meta.url)).filter((f) => f.endsWith(".html") && f !== "closing.html").sort();
   assert.deepEqual([...PAGES].sort(), files);
+});
+
+test("404.html の assets の読み込みは / から始まる（深い住所で開いても表示が崩れない）", () => {
+  for (const m of read("404.html").matchAll(/(?:href|src)="([^"#][^"]*assets\/[^"]+)"/g)) assert.match(m[1], /^\//, `404.html の ${m[1]} は "/radwimps-interview-index/assets/…" の形にします`);
 });
