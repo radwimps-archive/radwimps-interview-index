@@ -3,36 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- 安全のための決まり（CSP）：このサイトと、決めた所（YouTube の埋め込み・サムネイル、GitHub の API）以外からは、プログラムや画像を読み込みません。
-     HTML の中に直接 <script> や style="…" を書くと動かなくなるので、assets フォルダのファイルに書いてください。 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://api.github.com https://api.web3forms.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<!-- ベータ版の公開を終えたあとの「準備中」の案内ページ。
+     11/30 の切り替えで、このファイルを index.html・history.html・members.html・setlist.html・404.html に写します（tools/closing-switch.sh）。
+     安全のための決まり（CSP）：HTML の中に直接 <script> や style="…" を書くと動かないので、assets/closing.js・closing.css に書いてください。
+     メールの登録欄を使うときは、配信サービスのホスト名を form-action に足してください（送信のあとに別のホストへ移るサービスなら、そのホストも）。
+     このファイルを直したら、tools/closing-switch.sh をもう一度実行して、各ページに写し直してください（公開されるのは写したほうです）。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://buttondown.com; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>ページが見つかりません｜RADWIMPS Archives</title>
+<title>RADWIMPS Archives｜正式版の準備中</title>
+<meta name="description" content="RADWIMPS Archives のベータ版は公開を終え、正式版に向けたアップデートの準備をしています。">
+<meta property="og:title" content="RADWIMPS Archives｜正式版の準備中">
+<meta property="og:description" content="ベータ版は公開を終え、正式版に向けたアップデートの準備をしています。公開日に関しては X にてお知らせしております。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://radwimps-archive.github.io/radwimps-interview-index/">
+<meta property="og:site_name" content="RADWIMPS Archives">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://radwimps-archive.github.io/radwimps-interview-index/assets/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF">
-<!-- このページは、ない URL を開いたときに出ます（どの場所の URL でも出るので、リンクはサイトの住所から書いています）。
-     独自ドメインに移すときは、下の /radwimps-interview-index/ を新しい住所に合わせて直してください。 -->
+<meta name="theme-color" content="#0A0B12">
 <link rel="icon" href="/radwimps-interview-index/assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/radwimps-interview-index/assets/style.css">
+<link rel="stylesheet" href="/radwimps-interview-index/assets/closing.css">
+<script type="module" src="/radwimps-interview-index/assets/closing.js"></script>
 </head>
 <body>
-<header class="header" id="header">
-  <div class="header-inner nf-header">
-    <a href="/radwimps-interview-index/" class="brand" aria-label="RADWIMPS Archives トップへ"><span class="brand-text">RADWIMPS<span>Archives</span></span></a>
-  </div>
+<a href="#main" class="skip">本文へ移動</a>
+
+<header class="cl-header">
+  <p class="cl-brand">RADWIMPS<span>Archives</span></p>
 </header>
 
 <main id="main">
-  <section class="hero wrap" aria-labelledby="nfTitle">
-    <p class="eyebrow">404 NOT FOUND</p>
-    <h1 id="nfTitle">ページが<span>見つかりません。</span></h1>
-    <p class="hero-description">URL が変わったか、まちがっているかもしれません。記事一覧か年表から探してみてください。</p>
-    <p class="nf-links"><a class="btn primary" href="/radwimps-interview-index/">記事一覧へ</a> <a class="btn" href="/radwimps-interview-index/history.html">RADWIMPSの歩み（年表）へ</a></p>
+  <p class="cl-eyebrow">好きな曲から、気になる人から。</p>
+  <h1 class="cl-title">RADWIMPS <span>ARCHIVES</span></h1>
+  <p class="cl-lead">ただいま、正式版の準備をしています。</p>
+
+  <section class="cl-section" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">ベータ版は公開を終えました</h2>
+    <p>2026年11月30日をもって、ベータ版の公開を終えました。ご利用いただき、ありがとうございました。</p>
+    <p>いまは、正式版に向けたアップデートの準備をしています。</p>
+    <div id="xBox" hidden>
+      <p><strong>公開日に関しては、X にてお知らせしております。</strong></p>
+      <div class="cl-actions">
+        <a id="xLink" class="cl-btn" href="#" target="_blank" rel="noopener noreferrer"><span>X を見る</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="cl-section" id="mailBox" aria-labelledby="mailTitle" hidden>
+    <h2 id="mailTitle">公開をメールで受け取る</h2>
+    <p>正式版を公開したときに、メールでお知らせします。</p>
+    <form id="mailForm" class="cl-mail" method="post" target="_blank">
+      <label for="mailInput">メールアドレス</label>
+      <input id="mailInput" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+      <button type="submit" class="cl-btn primary">登録する</button>
+    </form>
+    <p id="mailMsg" class="cl-msg" role="status"></p>
+    <p class="cl-note">「登録する」を押すと、新しいタブで配信サービスの画面が開きます。そのあと届く確認メールのリンクを押すと、登録が終わります。</p>
+    <p class="cl-note">メールアドレスは、正式版の公開などのお知らせにだけ使います。配信には米国のサービス Buttondown を使い、アドレスはそこで保管されます（<a href="https://buttondown.com/legal/privacy" target="_blank" rel="noopener noreferrer">Buttondown のプライバシーポリシー</a>）。届いたメールから、いつでも配信を止められます。</p>
+  </section>
+
+  <section class="cl-section" aria-labelledby="dataTitle">
+    <h2 id="dataTitle">保存データについて</h2>
+    <p id="dataCount"></p>
+    <p id="dataAbout" hidden>正式版は新しいアドレスで公開する予定です。記録を正式版でも使えるように、ファイルに書き出しておくことをお勧めいたします。書き出したファイルは、正式版の「保存データの管理」で読み込めます。</p>
+    <div class="cl-actions" id="dataActions" hidden>
+      <button type="button" id="exportBtn" class="cl-btn">ファイルに書き出す</button>
+    </div>
+    <p id="dataMsg" class="cl-msg" role="status"></p>
   </section>
 </main>
 
-<footer class="site-footer wrap">
-  <div class="footer-brand">RADWIMPS Archives</div>
+<footer class="cl-footer">
   <p>UNOFFICIAL FAN ARCHIVE · 本人・所属事務所・各媒体とは関係ありません。</p>
 </footer>
 </body>

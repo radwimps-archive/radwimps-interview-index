@@ -3,90 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- 安全のための決まり（CSP）：このサイトと、決めた所（YouTube の埋め込み・サムネイル、GitHub の API）以外からは、プログラムや画像を読み込みません。
-     HTML の中に直接 <script> や style="…" を書くと動かなくなるので、assets フォルダのファイルに書いてください。 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: https://i.ytimg.com; font-src 'self'; connect-src 'self' https://api.github.com https://api.web3forms.com https://cloudflareinsights.com; frame-src https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<!-- ベータ版の公開を終えたあとの「準備中」の案内ページ。
+     11/30 の切り替えで、このファイルを index.html・history.html・members.html・setlist.html・404.html に写します（tools/closing-switch.sh）。
+     安全のための決まり（CSP）：HTML の中に直接 <script> や style="…" を書くと動かないので、assets/closing.js・closing.css に書いてください。
+     メールの登録欄を使うときは、配信サービスのホスト名を form-action に足してください（送信のあとに別のホストへ移るサービスなら、そのホストも）。
+     このファイルを直したら、tools/closing-switch.sh をもう一度実行して、各ページに写し直してください（公開されるのは写したほうです）。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://buttondown.com; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>RADWIMPSの歩み｜RADWIMPS Archives</title>
-<meta name="description" content="2001年の結成から現在まで、RADWIMPS のリリース・ライブ・映画やタイアップ・バンドの出来事と、野田洋次郎のソロ（illion など）、山口智史の VXD の活動をたどる年表です。">
-<meta property="og:title" content="RADWIMPSの歩み｜RADWIMPS Archives">
-<meta property="og:description" content="2001年の結成から現在まで、RADWIMPS のリリース・ライブ・映画やタイアップ・バンドの出来事と、野田洋次郎のソロ（illion など）、山口智史の VXD の活動をたどる年表です。">
+<title>RADWIMPS Archives｜正式版の準備中</title>
+<meta name="description" content="RADWIMPS Archives のベータ版は公開を終え、正式版に向けたアップデートの準備をしています。">
+<meta property="og:title" content="RADWIMPS Archives｜正式版の準備中">
+<meta property="og:description" content="ベータ版は公開を終え、正式版に向けたアップデートの準備をしています。公開日に関しては X にてお知らせしております。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://radwimps-archive.github.io/radwimps-interview-index/history.html">
+<meta property="og:url" content="https://radwimps-archive.github.io/radwimps-interview-index/">
 <meta property="og:site_name" content="RADWIMPS Archives">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:image" content="https://radwimps-archive.github.io/radwimps-interview-index/assets/ogp.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="RADWIMPS Archives：好きな曲から、気になる人から。インタビュー・対談・ライブレポートの非公式索引">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="RADWIMPSの歩み｜RADWIMPS Archives">
-<meta name="twitter:description" content="2001年の結成から現在まで、RADWIMPS のリリース・ライブ・映画やタイアップ・バンドの出来事と、野田洋次郎のソロ（illion など）、山口智史の VXD の活動をたどる年表です。">
-<meta name="twitter:image" content="https://radwimps-archive.github.io/radwimps-interview-index/assets/ogp.png">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0A0B12">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css">
-<script type="module" src="assets/history.js"></script>
+<link rel="stylesheet" href="assets/closing.css">
+<script type="module" src="assets/closing.js"></script>
 </head>
-<body class="history-page">
-<a href="#timeline" class="skip">年表へ移動</a>
+<body>
+<a href="#main" class="skip">本文へ移動</a>
 
-<!-- いちばん上の帯（記事一覧のページと同じ。左上のボタンでメニューが開きます） -->
-<header class="header" id="header">
-  <div class="header-inner">
-    <button id="menuBtn" class="hamburger" type="button" aria-expanded="false" aria-controls="menuClip" aria-label="メニューを開く"><span></span><span></span><span></span></button>
-    <a href="./" class="brand" aria-label="RADWIMPS Archives トップへ"><span class="brand-text">RADWIMPS<span>Archives</span></span></a>
-  </div>
-  <div class="menu-clip" id="menuClip" inert aria-hidden="true">
-    <nav class="menu-panel" aria-label="メニュー">
-      <a class="nav-item" href="./">記事一覧 <span aria-hidden="true">→</span></a>
-      <a class="nav-item" href="history.html" aria-current="page">RADWIMPSの歩み <span aria-hidden="true">→</span></a>
-      <a class="nav-item" href="setlist.html">RAD LIVE SET LIST <span aria-hidden="true">→</span></a>
-      <a class="nav-item" href="members.html">メンバー紹介 <span aria-hidden="true">→</span></a>
-      <a class="nav-item" href="./#admin" id="adminLink" hidden>運営管理 <span aria-hidden="true">→</span></a>
-    </nav>
-  </div>
+<header class="cl-header">
+  <p class="cl-brand">RADWIMPS<span>Archives</span></p>
 </header>
 
 <main id="main">
-  <section class="hero wrap" aria-labelledby="historyTitle">
-    <p class="eyebrow">RADWIMPS HISTORY <span id="span">2001 —</span></p>
-    <h1 id="historyTitle">RADWIMPSの歩み</h1>
-    <p class="hero-description">2001年の結成から現在まで。リリース・ライブ・映画やタイアップ・バンドの出来事を、年ごとにたどります。</p>
-    <details class="hist-info">
-      <summary>表示の見かたと注意書き</summary>
-      <p class="hist-guide">野田洋次郎のソロ（illion など）や、山口智史の VXD（声でバスドラムを鳴らす技術）の活動も載せています。</p>
-    <ul class="hist-legend" aria-label="表示の見かた">
-      <li><span class="lg-dotted">作品名・ライブ名</span>購入ページ・公式ページを開く</li>
-      <li><span class="lg-play">▶ MV</span>その場で動画を見る</li>
-      <li><span class="att-btn att-legend" aria-hidden="true"></span>行ったライブの印（セトリと連動）</li>
-    </ul>
-      <p class="hist-yt-note">動画は YouTube API サービス（埋め込みプレーヤー）で再生します。再生には、<a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube 利用規約</a>と<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google プライバシーポリシー</a>が適用されます。</p>
-    </details>
-    <p class="hist-pr-top" id="prTop" hidden><span class="pr">PR</span>このページには、広告（アフィリエイト）を含むリンクがあります。</p>
-    <nav class="era-links" aria-label="年代へ移動" id="eras"></nav>
+  <p class="cl-eyebrow">好きな曲から、気になる人から。</p>
+  <h1 class="cl-title">RADWIMPS <span>ARCHIVES</span></h1>
+  <p class="cl-lead">ただいま、正式版の準備をしています。</p>
+
+  <section class="cl-section" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">ベータ版は公開を終えました</h2>
+    <p>2026年11月30日をもって、ベータ版の公開を終えました。ご利用いただき、ありがとうございました。</p>
+    <p>いまは、正式版に向けたアップデートの準備をしています。</p>
+    <div id="xBox" hidden>
+      <p><strong>公開日に関しては、X にてお知らせしております。</strong></p>
+      <div class="cl-actions">
+        <a id="xLink" class="cl-btn" href="#" target="_blank" rel="noopener noreferrer"><span>X を見る</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
   </section>
 
-  <!-- カテゴリのタブ（スクロールしても上に残ります） -->
-  <div class="hist-tabs-bar">
-    <div class="hist-tabs wrap" role="tablist" aria-label="カテゴリ" id="tabs"></div>
-  </div>
-
-  <p class="hist-view wrap" id="view" aria-live="polite"></p>
-  <section class="timeline wrap" id="timeline">
-    <p class="hist-loading" id="loading">年表を読み込んでいます…</p>
+  <section class="cl-section" id="mailBox" aria-labelledby="mailTitle" hidden>
+    <h2 id="mailTitle">公開をメールで受け取る</h2>
+    <p>正式版を公開したときに、メールでお知らせします。</p>
+    <form id="mailForm" class="cl-mail" method="post" target="_blank">
+      <label for="mailInput">メールアドレス</label>
+      <input id="mailInput" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com">
+      <button type="submit" class="cl-btn primary">登録する</button>
+    </form>
+    <p id="mailMsg" class="cl-msg" role="status"></p>
+    <p class="cl-note">「登録する」を押すと、新しいタブで配信サービスの画面が開きます。そのあと届く確認メールのリンクを押すと、登録が終わります。</p>
+    <p class="cl-note">メールアドレスは、正式版の公開などのお知らせにだけ使います。配信には米国のサービス Buttondown を使い、アドレスはそこで保管されます（<a href="https://buttondown.com/legal/privacy" target="_blank" rel="noopener noreferrer">Buttondown のプライバシーポリシー</a>）。届いたメールから、いつでも配信を止められます。</p>
   </section>
 
-  <p class="hist-note hist-pr wrap" id="prNote" hidden><span class="pr">PR</span>作品名を押すと開く「CD を探す」のうち、「PR」の印があるお店のリンクは、アフィリエイト（広告）リンクです。ここから購入されると、運営に紹介料が入ることがあります。価格や在庫は、各ストアのページで確かめてください。</p>
-  <p class="hist-note wrap">公式サイト・Wikipedia・各媒体の発表をもとに、運営がまとめた非公式の年表です。日付が「月」までのものは、日にちを確認できなかった出来事です。誤りに気づいたら、お知らせください。</p>
+  <section class="cl-section" aria-labelledby="dataTitle">
+    <h2 id="dataTitle">保存データについて</h2>
+    <p id="dataCount"></p>
+    <p id="dataAbout" hidden>正式版は新しいアドレスで公開する予定です。記録を正式版でも使えるように、ファイルに書き出しておくことをお勧めいたします。書き出したファイルは、正式版の「保存データの管理」で読み込めます。</p>
+    <div class="cl-actions" id="dataActions" hidden>
+      <button type="button" id="exportBtn" class="cl-btn">ファイルに書き出す</button>
+    </div>
+    <p id="dataMsg" class="cl-msg" role="status"></p>
+  </section>
 </main>
 
-<footer class="site-footer wrap">
-  <div class="footer-brand">RADWIMPS Archives</div>
+<footer class="cl-footer">
   <p>UNOFFICIAL FAN ARCHIVE · 本人・所属事務所・各媒体とは関係ありません。</p>
-  <div class="footer-links"><a href="./">記事一覧へ →</a></div>
 </footer>
-
-<button type="button" class="hist-top" id="toTop" aria-label="いちばん上へ" hidden>↑</button>
 </body>
 </html>
