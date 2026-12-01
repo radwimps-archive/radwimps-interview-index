@@ -799,10 +799,18 @@ export const SONG_NOTE_MAX = 120;
 // 「名義」の列に書ける名前。空欄（または RADWIMPS）は RADWIMPS の曲。illion は野田洋次郎のソロプロジェクトの曲
 // （RADWIMPS 以外の名義の曲は、楽曲一覧には出すが、SET LIST のランキング・ライブ未演奏には入れない）
 export const SONG_ARTISTS = ["RADWIMPS", "illion"];
+// 「長さ」の列：曲の長さを「分:秒」で書きます（例：4:05）。SET LIST の「オリジナル」（自分で作るセトリ）で、合計の時間を出すのに使います。
+// 配信されている版（ふつうはその曲が初めて出た作品の版）の長さ。わからない曲は空欄にします（合計には入りません）
+export const songSeconds = (v) => {
+  const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(v ?? "").normalize("NFKC").trim());
+  return m ? +m[1] * 60 + +m[2] : 0;
+};
+// 秒 → 「4:05」
+export const lengthLabel = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 
 const SONG_COLUMNS = {
   "曲名": "title", "読み": "yomi", "初めて出た作品": "work", "種類": "kind", "年": "y", "月": "m", "日": "d",
-  "アルバム": "album", "タイアップ": "tieup", "歌詞URL": "lyrics", "メモ": "note", "名義": "artist"
+  "アルバム": "album", "タイアップ": "tieup", "歌詞URL": "lyrics", "メモ": "note", "名義": "artist", "長さ": "len"
 };
 const SONG_REQUIRED = ["曲名", "年"];
 
@@ -846,10 +854,12 @@ export function parseSongs(text) {
     for (const k of ["title", "work", "album", "tieup"]) {
       if ([...get(k)].length > 200) err(line, "長すぎる項目があります。歌詞の本文は、このサイトには書けません");
     }
+    const len = songSeconds(get("len"));
+    if (get("len") && !len) warn(line, `長さ「${get("len")}」は、「分:秒」の形（例：4:05）で書いてください。この長さは使いません`);
     if (errors.length > before) continue;
     const [y, m, d] = date.split("-").map((v) => (v ? +v : 0));
     songs.push({ line, i: songs.length, title, yomi, work: get("work"), kind: kind || "アルバム", y, m, d,
-      album: get("album"), tieup: get("tieup"), lyrics, note, artist: artist === "RADWIMPS" ? "" : artist });
+      album: get("album"), tieup: get("tieup"), lyrics, note, artist: artist === "RADWIMPS" ? "" : artist, len });
   }
   songs.sort((a, b) => a.y - b.y || a.m - b.m || a.d - b.d || a.i - b.i);
   return { songs, errors, warnings };

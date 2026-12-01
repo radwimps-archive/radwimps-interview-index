@@ -9,6 +9,7 @@
 //   ランキング：よく演奏された曲の順位（#ranking）。セトリから自動で数えるので、CSV に公演を足すと順位も変わります。
 //           楽曲一覧（data/songs.csv）にない曲（未発表の曲・カバー・映画の劇伴など）は入れない。区分（国内ツアーなど）と年代で絞れる。多い順・少ない順を切り替えられる（1回も演奏していない曲は入れない）。曲名を押すと、「ライブ」でその曲を演奏したライブだけになる
 //   ライブ未演奏：楽曲一覧にあって、どの公演のセトリにも出てこない曲（#unplayed。songs.csv がないときはタブごと出しません）
+//   オリジナル：楽曲一覧の曲から、自分だけのセトリを作る（#original。動きは setlist-original.js。songs.csv がないときはタブごと出しません）
 // 「RADWIMPSの歩み」とのつながり（運営の希望 11/23。歩みの年表の管理で直したものが、ここにも出る）：
 //   年表（data/history.csv）と特設サイトの一覧（data/sites.csv）も読み、ライブ・ツアーの出来事に入る公演（data.js の historyShows。歩みと同じ決まり）のツアーに、
 //   その出来事の特設サイト・公式ページ、関連リンク（記事一覧の記事・ほかのページ）、動画（ライブ映像など）を出し、出来事に付けたタグでも検索で見つかるようにする。
@@ -19,10 +20,11 @@ import { h as el, setupMenu, isAdminDevice, watchScrollFade, watchStuck } from "
 import { feedbackUrl, hasFeedback, setupBeta, KIND } from "./feedback.js";
 import { looseMatch, looseMatchAll, fold } from "./search.js";
 import { attended, attendButton, attendCount, assignKeys, sync as syncAttend, setupAttendClicks } from "./attended.js";
+import { setupOriginal, setOriginalSongs, setOriginalQuery, render as renderOriginal } from "./setlist-original.js";
 import "./analytics.js";
 
 const $ = (s) => document.querySelector(s);
-const VIEWS = ["mine", "live", "ranking", "unplayed"];
+const VIEWS = ["mine", "live", "ranking", "unplayed", "original"];
 const VIEW_ALIAS = { nenpyo: "live" }; // 昔の #nenpyo（年表）は、「ライブ」に統合した
 const startHash = location.hash; // 開いたときの #live・#unplayed
 
@@ -35,6 +37,7 @@ let song = "";           // 「ライブ」で絞り込んでいる曲（songKey
 let rankAll = false;      // ランキングを全曲まで出しているか
 let rankSong = "";        // ランキングで最後に押した曲（ランキングに戻ったとき、その曲の位置から見られるように）
 let catalog = [];        // 楽曲一覧（data/songs.csv）：{ title, work, y, k }。ないときは空
+let originalReady = false; // 「オリジナル」で選べる曲（楽曲一覧）を読めたか
 
 // 楽曲一覧の曲名と、セトリの曲名を同じものとして比べるための名前
 // （「グランドエスケープ feat.三浦透子」→「グランドエスケープ」、‘I’ と 'I' のちがいも同じとみなす）
@@ -235,10 +238,10 @@ function tourCard(t, open, openIds, played) {
 
 /* ---------- 検索窓（どのタブでも。タブごとに入れた言葉を覚える） ---------- */
 
-const queries = { mine: "", live: "", ranking: "", unplayed: "" };
+const queries = { mine: "", live: "", ranking: "", unplayed: "", original: "" };
 const PLACEHOLDERS = {
   mine: "行ったライブを、ライブ名・会場・曲名で探す", live: "ライブ名・会場・曲名で探す",
-  ranking: "曲名で探す", unplayed: ""
+  ranking: "曲名で探す", unplayed: "", original: "セトリに足す曲を、曲名・作品名で探す"
 };
 // ツアー・ライブが検索の言葉に合うか。ライブ名・会場・日付はゆるく（ひらがなでも英名に合う）、曲名・ゲストは文字をそろえて探す
 function hitTour(t, query) {
@@ -497,19 +500,19 @@ function saveUrl(push = false) {
 
 const searchBox = $("#viewSearch");
 function rerenderView() {
-  ({ mine: renderMine, live: renderLives, ranking: renderRanking, unplayed: renderUnplayed })[view]();
+  ({ mine: renderMine, live: renderLives, ranking: renderRanking, unplayed: renderUnplayed, original: renderOriginalView })[view]();
 }
 let searchTimer = 0;
 searchBox.addEventListener("input", () => {
   queries[view] = searchBox.value;
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => { if (lives.length) { rerenderView(); if (view === "live") saveUrl(); } }, 150);
+  searchTimer = setTimeout(() => { if (lives.length || view === "original") { rerenderView(); if (view === "live") saveUrl(); } }, 150);
 });
 searchBox.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) searchBox.blur(); }); // 日本語の変換を確定する Enter では閉じない
 
 function setView(v, { scroll = false, push = false } = {}) {
   v = VIEW_ALIAS[v] || v;
-  view = VIEWS.includes(v) && !(v === "unplayed" && !catalog.length) ? v : "live";
+  view = VIEWS.includes(v) && !(v === "unplayed" && !catalog.length) && !(v === "original" && !originalReady) ? v : "live";
   searchBox.value = queries[view];
   searchBox.placeholder = PLACEHOLDERS[view];
   searchBox.closest(".sl-search").hidden = view === "unplayed"; // ライブ未演奏は曲数が少ないので、検索窓は出さない
@@ -519,6 +522,8 @@ function setView(v, { scroll = false, push = false } = {}) {
   $("#lives").hidden = view !== "live";
   $("#ranking").hidden = view !== "ranking";
   $("#unplayedView").hidden = view !== "unplayed";
+  $("#original").hidden = view !== "original";
+  if (view === "original") renderOriginalView();
   saveUrl(push);
   // 選んだタブが見えるように、タブの帯を左右に動かす（縦には動かさない）
   const tabs = $("#tabs"), cur = $(`.sl-tab[data-view="${view}"]`);
@@ -581,6 +586,13 @@ function findSong(text) {
   const keys = [...songs.keys()].sort((a, b) => /\[/.test(songs.get(a).title) - /\[/.test(songs.get(b).title) || a.length - b.length);
   return keys.find((x) => x.startsWith(k)) || keys.find((x) => x.includes(k)) || null;
 }
+// オリジナル：自分で作るセトリ（setlist-original.js）。おすすめの曲は、演奏した公演の多い順
+let playIdx = null, playIdxOf = null; // 楽曲一覧の曲名（catalogKey）→ 演奏した公演の数（feat. の有無などのちがいをそろえる）
+setupOriginal($("#original"), (title) => {
+  if (playIdxOf !== songs) { playIdxOf = songs; playIdx = new Map(); for (const r of songs.values()) { const k = catalogKey(r.title); playIdx.set(k, (playIdx.get(k) || 0) + r.plays.length); } }
+  return playIdx.get(catalogKey(title)) || 0;
+});
+function renderOriginalView() { setOriginalQuery(queries.original); renderOriginal(); }
 // いちばん上へ戻るボタン
 const toTop = $("#toTop");
 addEventListener("scroll", () => { toTop.hidden = scrollY < 900; }, { passive: true });
@@ -606,7 +618,11 @@ async function loadCatalog() {
   try {
     const res = await fetch("data/songs.csv", { cache: "no-cache" });
     if (!res.ok) return;
-    const { rows } = parseCSV(await res.text());
+    const text = await res.text();
+    // オリジナル（自分で作るセトリ）：楽曲一覧の曲から選ぶので、読めたときだけタブを出す
+    try { originalReady = setOriginalSongs(text); } catch (e) { console.warn("オリジナルの曲を用意できませんでした", e); }
+    $("#tabOriginal").hidden = !originalReady;
+    const { rows } = parseCSV(text);
     const head = rows[0] || [], ci = (n) => head.indexOf(n);
     const [iT, iW, iY, iK, iL, iA] = [ci("曲名"), ci("初めて出た作品"), ci("年"), ci("種類"), ci("歌詞URL"), ci("名義")];
     if (iT < 0) return;
@@ -625,6 +641,8 @@ async function loadCatalog() {
     renderRanking(); // 楽曲一覧を読んだら、ランキングを発表された曲だけで数え直す
     // URL が #unplayed のときは、楽曲一覧を読んでから開く
     if (startHash === "#unplayed" && view === "live") setView("unplayed");
+    // #original のときも、タブがそろってから開く（「ライブ未演奏」のタブが出たあとでないと、タブの帯の位置がずれる）
+    if (startHash === "#original" && view === "live" && originalReady) setView("original");
   } catch (e) { console.warn("楽曲一覧を読み込めませんでした", e); }
 }
 

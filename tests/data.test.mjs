@@ -308,3 +308,18 @@ test("parseSetlists：区分（国内ツアー・海外ツアー・フェス・�
   assert.deepEqual(lives.map((l) => l.cat), ["フェス", ""]);
   assert.equal(warnings.length, 1);
 });
+
+import { songSeconds, lengthLabel } from "../assets/data.js";
+test("parseSongs：「長さ」の列（分:秒。全角の数字・コロンも読む。形がちがえば注意を出して使わない）", () => {
+  const r = parseSongs([`${SONG_HEAD},名義,長さ`,
+    "有心論,有心論,シングル,2006,7,26,,,,,,4:10",
+    "賜物,賜物,配信,2025,4,18,,,,,,４：４９",
+    "テスト,x,配信,2020,,,,,,,,4分10秒",
+    "空,x,配信,2021,,,,,,,,"].join("\n"));
+  assert.deepEqual(r.songs.map((s) => [s.title, s.len]), [["有心論", 250], ["テスト", 0], ["空", 0], ["賜物", 289]]); // 発売日の順に並ぶ
+  assert.equal(r.errors.length, 0);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0].msg, /長さ「4分10秒」/);
+  assert.equal(songSeconds("12:61"), 0);
+  assert.equal(lengthLabel(65), "1:05");
+});
