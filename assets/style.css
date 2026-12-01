@@ -1293,8 +1293,9 @@ small { font-size: max(12px, .83em); }
 .og-pickbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
 .og-pickbar .og-picker { flex: 1 1 220px; }
 .og-new, .og-foot .sl-clear, .og-confirm .sl-clear { min-height: 44px; }
-.og-status { min-height: 1.6em; margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
-.og-status:empty { min-height: 0; margin: 0; }
+/* お知らせ：合計の時間のすぐ下。消えたときに下の「＋」の位置がずれないよう、空のときも高さは残す（色だけ消す） */
+.og-status { min-height: calc(1.6em + 16px); margin: -4px 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--chip-on); color: var(--ink); font-size: 13px; line-height: 1.6; }
+.og-status:empty { background: transparent; }
 .og-card { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line-card); border-radius: 12px; background: var(--card); color: var(--ink); }
 .og-title { margin: 0 0 4px; font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
 .og-title.og-untitled { color: var(--muted); font-weight: 600; }
