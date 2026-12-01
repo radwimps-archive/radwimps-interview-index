@@ -1285,3 +1285,57 @@ small { font-size: max(12px, .83em); }
 .room-view-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #FFFFFF; font-weight: 700; } /* 選んでいる並び順は、地を紺にして白抜き（白い地どうしでは見分けにくいため） */
 .room-fold { margin-right: 8px; }
 .room-view-btn:hover { border-color: var(--accent); }
+
+/* ---------- SET LIST：オリジナル（自分で作るセトリ。setlist-original.js） ----------
+   検索結果は、曲の左に作品名の1文字の四角・まん中に曲名と「名義 · 作品 · 長さ」・右に丸い「＋」。作っているセトリは、番号・曲名・↑↓✕ */
+.sl-original { padding-block: 8px 24px; }
+.sl-original > .og-note { margin: 0 0 12px; }
+.og-pickbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
+.og-pickbar .og-picker { flex: 1 1 220px; }
+.og-new, .og-foot .sl-clear, .og-confirm .sl-clear { min-height: 44px; }
+.og-status { min-height: 1.6em; margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+.og-status:empty { min-height: 0; margin: 0; }
+.og-card { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line-card); border-radius: 12px; background: var(--card); color: var(--ink); }
+.og-title { margin: 0 0 4px; font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
+.og-title.og-untitled { color: var(--muted); font-weight: 600; }
+.og-sum { margin: 0 0 12px; }
+.og-total { margin: 0; font-size: 14px; }
+.og-total b { font-family: var(--f-mono); font-size: 18px; }
+.og-dot { margin: 0 8px; color: var(--muted); }
+.og-unknown { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.og-namebox { margin: 0 0 12px; padding: 0; border: 0; }
+.og-namebox legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.og-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.og-mode { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-input); border-radius: 22px; background: var(--sunk); font-size: 14px; cursor: pointer; }
+.og-mode input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue, #1A3FA8); }
+.og-mode:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.og-mode:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.og-name { display: block; width: 100%; min-height: 44px; margin-top: 10px; padding: 0 14px; border: 1px solid var(--line-input); border-radius: 10px; background: var(--white); color: var(--ink); font-size: 16px; }
+.og-name[hidden] { display: none; }
+.og-empty { margin: 8px 0; font-size: 14px; color: var(--ink-2); line-height: 1.7; }
+.og-items, .og-hits { margin: 0; padding: 0; list-style: none; }
+.og-item, .og-hit { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line-card); }
+.og-item:first-child, .og-hit:first-child { border-top: 0; }
+.og-num { flex: none; width: 2em; font-family: var(--f-mono); font-size: 14px; color: var(--muted); text-align: right; }
+.og-main { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
+.og-name-t { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.og-sub { font-size: 12px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.og-in { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--chip-on); color: var(--ink-2); }
+.og-acts { display: flex; flex: none; gap: 2px; }
+.og-act { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font-size: 18px; cursor: pointer; }
+.og-act:hover:not(:disabled) { background: var(--sunk); }
+.og-act:disabled { opacity: .35; cursor: default; }
+.og-act:focus-visible, .og-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.og-tile { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border-radius: 6px; color: #FFFFFF; font-size: 20px; font-weight: 700; }
+.og-c0 { background: #1A3FA8; } .og-c1 { background: #5B2A86; } .og-c2 { background: #8A2E3F; }
+.og-c3 { background: #1F5E4A; } .og-c4 { background: #464C63; } .og-c5 { background: #7A4410; }
+.og-add { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; background: transparent; color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+.og-add:hover { background: var(--sunk); }
+.og-results-head { margin: 0 0 4px; font-size: 16px; }
+.og-hint { margin: 0 0 6px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.og-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.og-danger { color: #A3122B; }
+.og-confirm { flex: 1 1 100%; }
+.og-confirm p { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+.og-confirm-btns { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 400px) { .og-card { padding: 12px; } .og-item { gap: 6px; } .og-num { width: 1.6em; } }

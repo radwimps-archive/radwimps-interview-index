@@ -242,6 +242,7 @@ function buildSheet() {
   F.tieup = h("input", { type: "text", autocomplete: "off", placeholder: "例：映画『君の名は。』主題歌" });
   F.lyrics = h("input", { type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false", placeholder: "https://petitlyrics.com/lyrics/…" });
   F.note = h("input", { type: "text", autocomplete: "off", maxlength: String(SONG_NOTE_MAX), placeholder: "例：インスト（歌のない曲）" });
+  F.len = h("input", { type: "text", inputmode: "numeric", maxlength: "5", autocomplete: "off", placeholder: "例：4:05" });
   F.form.append(h("div", { class: "hadm-fields" },
     field("曲名（必須）", F.name, "同じ曲名の曲がほかの作品にもあるとき（シングルのカップリングがアルバムにも入るなど）は、同じ書き方にそろえます。"),
     field("読み（ひらがな）", F.yomi, "50音順の並びに使います。英語や数字で始まる曲は空でかまいません（「英数字」にまとまります）。"),
@@ -252,6 +253,7 @@ function buildSheet() {
     field("初めて出た作品", F.work, "アルバム名・シングル名。同じ作品の曲は、発売順の一覧で1つにまとまるので、同じ書き方にそろえます。"),
     field("アルバム（あとで入ったアルバム）", F.album, "配信やシングルの曲が、あとでアルバムに入ったときのアルバム名。"),
     field("タイアップ", F.tieup, "曲名の下に出ます。"),
+    field("長さ（分:秒）", F.len, "例：4:05。配信されている版（ふつうは初めて出た作品の版）の長さです。SET LIST の「オリジナル」で、合計の時間を出すのに使います。わからなければ空でかまいません。"),
     field("歌詞URL", F.lyrics, `歌詞の掲載を許諾されている歌詞サイトの、曲のページ（${lyricHosts.join("・")}）。空なら、プチリリの中を曲名で探すリンクになります。`),
     field("メモ", F.note, `画面には出ません（「メジャーデビュー」で始まるものだけ曲名の下に出ます）。「インスト」「スキット」「歌詞非公開」で始めると「歌詞」のボタンを出しません。${SONG_NOTE_MAX}文字まで。歌詞の本文は書けません。`)));
 
@@ -289,7 +291,7 @@ function openEditor(index) {
   F.kind.value = SONG_KINDS.includes(nf(c("種類"))) ? nf(c("種類")) : SONG_KINDS[0];
   F.y.value = r ? nf(c("年")) : String(new Date().getFullYear());
   F.m.value = nf(c("月")) ? String(+nf(c("月"))) : ""; F.d.value = nf(c("日")) ? String(+nf(c("日"))) : "";
-  F.work.value = c("初めて出た作品"); F.album.value = c("アルバム"); F.tieup.value = c("タイアップ"); F.lyrics.value = c("歌詞URL"); F.note.value = c("メモ");
+  F.work.value = c("初めて出た作品"); F.album.value = c("アルバム"); F.tieup.value = c("タイアップ"); F.lyrics.value = c("歌詞URL"); F.note.value = c("メモ"); F.len.value = c("長さ");
   F.title.textContent = r ? "曲を直す" : "曲を追加";
   renderFoot();
   sheet.hidden = false;
@@ -334,7 +336,8 @@ function formToCells() {
   const base = A.editing.index === null ? null : T.rows[A.editing.index];
   const map = { "曲名": oneLine(F.name.value), "読み": nf(F.yomi.value).replace(/\s+/g, ""), "初めて出た作品": oneLine(F.work.value), "種類": F.kind.value,
     "年": nf(F.y.value), "月": F.m.value, "日": F.d.value, "アルバム": oneLine(F.album.value), "タイアップ": oneLine(F.tieup.value),
-    "歌詞URL": F.lyrics.value.trim(), "メモ": oneLine(F.note.value), "名義": F.artist.value === "RADWIMPS" ? "" : F.artist.value };
+    "歌詞URL": F.lyrics.value.trim(), "メモ": oneLine(F.note.value), "名義": F.artist.value === "RADWIMPS" ? "" : F.artist.value,
+    "長さ": nf(F.len.value).replace(/\s+/g, "").replace(/：/g, ":") };
   return T.header.map((col, i) => (col in map ? String(map[col] ?? "") : base ? base[i] ?? "" : ""));
 }
 // サイトと同じ決まり（data.js の parseSongs）でチェックする
