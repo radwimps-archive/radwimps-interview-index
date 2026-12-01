@@ -586,12 +586,9 @@ function findSong(text) {
   const keys = [...songs.keys()].sort((a, b) => /\[/.test(songs.get(a).title) - /\[/.test(songs.get(b).title) || a.length - b.length);
   return keys.find((x) => x.startsWith(k)) || keys.find((x) => x.includes(k)) || null;
 }
-// オリジナル：自分で作るセトリ（setlist-original.js）。おすすめの曲は、演奏した公演の多い順
-let playIdx = null, playIdxOf = null; // 楽曲一覧の曲名（catalogKey）→ 演奏した公演の数（feat. の有無などのちがいをそろえる）
-setupOriginal($("#original"), (title) => {
-  if (playIdxOf !== songs) { playIdxOf = songs; playIdx = new Map(); for (const r of songs.values()) { const k = catalogKey(r.title); playIdx.set(k, (playIdx.get(k) || 0) + r.plays.length); } }
-  return playIdx.get(catalogKey(title)) || 0;
-});
+// オリジナル：自分で作るセトリ（setlist-original.js）
+// おすすめの曲は、ランキング（すべての区分）の上から
+setupOriginal($("#original"), () => (lives.length ? rankRows(new Set()).rows.map((r) => r.title) : []));
 function renderOriginalView() { setOriginalQuery(queries.original); renderOriginal(); }
 // いちばん上へ戻るボタン
 const toTop = $("#toTop");
