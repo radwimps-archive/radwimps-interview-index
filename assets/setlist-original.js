@@ -198,11 +198,14 @@ function confirmBox(kind) {
       el("button", { type: "button", class: "sl-clear og-danger", "data-og": kind === "remove" ? "remove" : "clearall", "aria-describedby": "ogConfirmText", text: kind === "remove" ? "消す" : "すべて外す" })));
 }
 
+// 画面に出すお知らせ（読み上げは live の欄で。同じ文を2回読まないよう、こちらは読ませない）
+const statusLine = () => el("p", { class: "og-status", "aria-hidden": "true", text: notice });
+
 function setlistCard(l) {
   const card = el("section", { class: "og-card og-list", "aria-label": "作っているセトリ" });
   const title = el("h3", { class: "og-title" + (l.mode !== "name" || !l.name.trim() ? " og-untitled" : ""), tabindex: "-1", text: listTitle(l) });
   title.hidden = !listTitle(l);
-  card.append(title, summary(l), nameBlock(l));
+  card.append(title, summary(l), statusLine(), nameBlock(l)); // お知らせは、合計の時間のすぐ下（セトリを見ながら操作しても目に入るように）
   if (!l.items.length) card.append(el("p", { class: "og-empty", tabindex: "-1", text: "まだ曲がありません。上の検索窓で曲を探して、曲の右の「＋」を押すと、ここに足されます。" }));
   else card.append(el("ol", { class: "og-items" }, ...l.items.map((it, i) => itemRow(l, it, i))));
   const foot = confirm
@@ -258,10 +261,9 @@ export function render() {
   const intro = el("p", { class: "hist-view sl-view" }, el("b", { text: "オリジナルのセトリ" }),
     el("span", { text: store.lists.length ? `作ったセトリ ${store.lists.length} 件` : "自分だけのセトリを作れます" }));
   const note = el("p", { class: "sl-song-sub og-note", text: "曲を探して「＋」で足すと、自分だけのセットリストが作れます。曲の長さから、合計の時間も出します（長さは配信されている版のもので、ライブでの長さとは違います）。作ったセトリは、このブラウザの中だけに保存されます。" });
-  const status = el("p", { class: "og-status", "aria-hidden": "true", text: notice }); // 読み上げは live の欄で（同じ文を2回読まないよう、こちらは読ませない）
-  const listPart = l ? setlistCard(l) : el("section", { class: "og-card og-list" }, el("p", { class: "og-empty", tabindex: "-1", text: "まだセトリがありません。上の検索窓で曲を探して「＋」を押すと、新しいセトリができます。" }));
+  const listPart = l ? setlistCard(l) : el("section", { class: "og-card og-list" }, statusLine(), el("p", { class: "og-empty", tabindex: "-1", text: "まだセトリがありません。上の検索窓で曲を探して「＋」を押すと、新しいセトリができます。" }));
   // 検索しているときは、結果をすぐ下に出す（スマホで、検索窓の近くで選べるように）
-  box.replaceChildren(intro, note, picker(), status, ...(q ? [resultsCard(l), listPart] : [listPart, resultsCard(l)]));
+  box.replaceChildren(intro, note, picker(), ...(q ? [resultsCard(l), listPart] : [listPart, resultsCard(l)]));
 }
 
 // 作り直したあと、押したボタン（なければ代わり）にフォーカスを戻し、押した場所が画面の同じ高さに残るようにする
