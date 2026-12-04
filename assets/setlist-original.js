@@ -2,7 +2,8 @@
 // 「RAD LIVE SET LIST」の「オリジナル」タブ：自分だけのセットリスト（曲順）を作る。
 //   ・上の検索窓（ほかのタブと同じ窓）で曲を探し、曲の右の「＋」を押すと、セトリのいちばん下に足す
 //   ・検索窓が空のときは、「おすすめの曲」として、ライブでよく演奏される曲（ランキングの上位）を出す
-//   ・ライブ名は「名前を付ける」「無題」「名前なし」から選べる
+//   ・ライブ名は、曲を並べ終わってから「名前を付ける」「無題」「名前なし」から選ぶ（曲の一覧の下。選ぶまでは「名前未定」）
+//   ・曲は「曲名・長さ」と名義だけを出す（作品名・アルバム名は出さない）
 //   ・曲の長さ（data/songs.csv の「長さ」）から、合計の時間を出す。長さがわからない曲は合計に入れず、その数を出す
 //   ・いくつでも作れる（「＋ 新しく作る」）。作ったセトリは、見ている人のブラウザの中だけに保存する（サーバーには送らない）
 // 曲は data/songs.csv の全部（illion の曲・劇伴も）から選べる。曲名と名義で覚えるので、楽曲一覧の曲名を変えると、その曲は「楽曲一覧にない曲」になる。
@@ -48,7 +49,7 @@ export function normalizeStore(raw) {
     lists.push({
       id,
       name: typeof l.name === "string" ? l.name.slice(0, MAX_NAME) : "",
-      mode: NAME_MODES.some((m) => m.value === l.mode) ? l.mode : "untitled",
+      mode: NAME_MODES.some((m) => m.value === l.mode) ? l.mode : "", // ""：まだ決めていない（セトリができてから決める）
       items: (Array.isArray(l.items) ? l.items : []).slice(0, MAX_ITEMS)
         .filter((x) => x && typeof x.t === "string" && x.t.trim())
         .map((x) => ({ t: x.t.slice(0, 200), a: typeof x.a === "string" ? x.a.slice(0, 40) : "" }))
@@ -71,7 +72,7 @@ function change(fn) {
 }
 const current = () => store.lists.find((l) => l.id === store.cur) || null;
 function newList() {
-  const l = { id: uid(), name: "", mode: "untitled", items: [] };
+  const l = { id: uid(), name: "", mode: "", items: [] };
   store.lists.unshift(l);
   store.lists.length = Math.min(store.lists.length, MAX_LISTS);
   store.cur = l.id;
@@ -95,33 +96,38 @@ export function durationLabel(sec) {
   return hh ? `${hh}時間${p(mm)}分${p(ss)}秒` : `${mm}分${p(ss)}秒`;
 }
 const artistLabel = (s) => s?.artist || "RADWIMPS";
-const listTitle = (l) => (l.mode === "name" ? l.name.trim() || "（名前を入れてください）" : l.mode === "untitled" ? "無題" : "");
-// 作ったセトリを選ぶ一覧での名前（名前が空のときは「無題」）
-const pickerName = (l, i) => (l.mode === "none" ? "名前なし" : l.mode === "name" && l.name.trim() ? l.name.trim() : "無題") + `（${l.items.length}曲）` + (store.lists.length > 1 ? ` #${store.lists.length - i}` : "");
+// 見出し。曲が1曲もないときは名前欄も出さないので、見出しも出さない
+const listTitle = (l) => (!l.items.length ? "" : l.mode === "name" ? l.name.trim() || "（名前を入れてください）" : l.mode === "untitled" ? "無題" : "");
+// 作ったセトリを選ぶ一覧での名前（「名前を付ける」で名前が空のときは「無題」、まだ選んでいないときは「名前未定」）
+const pickerName = (l, i) => (l.mode === "none" ? "名前なし" : l.mode === "name" ? l.name.trim() || "無題" : l.mode === "untitled" ? "無題" : "名前未定") + `（${l.items.length}曲）` + (store.lists.length > 1 ? ` #${store.lists.length - i}` : "");
 
 /* ---------- 画面 ---------- */
 
-// 曲の左の四角：作品名の最初の1文字（ジャケットの画像は使わない）。色は作品ごとに決まった6色のどれか
+// 曲の左の四角：曲名の最初の1文字（ジャケットの画像は使わない）。色は曲ごとに決まった6色のどれか
 function tile(s) {
-  const word = (s?.work || s?.title || "?").replace(/^[\s「『(（]+/, "");
+  const word = (s?.title || "?").replace(/^[\s「『(（'‘]+/, "");
   let n = 0;
-  for (const c of s?.work || s?.title || "") n = (n * 31 + c.codePointAt(0)) % 6;
+  for (const c of s?.title || "") n = (n * 31 + c.codePointAt(0)) % 6;
   return el("span", { class: `og-tile og-c${n}`, "aria-hidden": "true", text: [...word][0] || "?" });
 }
+// 1行目：曲名と、そのすぐ右に長さ（わからなければ「長さ不明」）
+function songLine(title, s) {
+  return el("span", { class: "og-line" }, el("span", { class: "og-name-t", text: title }),
+    el("span", { class: "og-len" + (s?.len ? "" : " og-len-none"), text: s?.len ? lengthLabel(s.len) : "長さ不明" }));
+}
+// 2行目：名義だけ（作品名・アルバム名は出さない）
 function songSub(s, extra) {
-  const bits = [artistLabel(s), s?.work, s?.len ? lengthLabel(s.len) : "長さ不明"].filter(Boolean);
-  return el("span", { class: "og-sub" }, bits.join(" · "), extra || "");
+  return el("span", { class: "og-sub" }, s ? artistLabel(s) : "楽曲一覧にない曲", extra || "");
 }
 
 // お知らせ：画面の文字と、読み上げ（ページに1つだけ置いた欄の中身を変える）
 let noticeTimer = 0;
 function say(text) {
   notice = text;
-  const st = box?.querySelector(".og-status");
-  if (st) st.textContent = text;
+  paintStatus();
   if (live) { live.textContent = ""; requestAnimationFrame(() => { live.textContent = text; }); }
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { notice = ""; const s = box?.querySelector(".og-status"); if (s) s.textContent = ""; }, 5000);
+  noticeTimer = setTimeout(() => { notice = ""; paintStatus(); }, 5000);
 }
 
 function picker() {
@@ -153,7 +159,8 @@ function nameBlock(l) {
     change(() => { const x = store.lists.find((y) => y.id === id); if (x) { x.name = input.value.slice(0, MAX_NAME); x.mode = "name"; } });
     updateHead();
   });
-  return el("fieldset", { class: "og-namebox" }, el("legend", { text: "ライブ名" }), group, input);
+  return el("fieldset", { class: "og-namebox", "aria-describedby": "ogNameHint" }, el("legend", { text: "ライブ名" }),
+    el("p", { class: "og-hint", id: "ogNameHint", text: "曲を並べ終わったら、名前を付けるかどうかを選んでください（あとから何度でも変えられます）。" }), group, input);
 }
 // 名前・曲数・合計・選ぶ一覧の名前だけを書き換える（入力中の欄を作り直さないように）
 function updateHead() {
@@ -181,7 +188,7 @@ function itemRow(l, it, i) {
   const btn = (act, label, text, disabled) => el("button", { type: "button", class: `og-act og-${act}`, "data-og": act, "data-i": String(i), "aria-label": label, disabled: disabled || null, text });
   return el("li", { class: "og-item" },
     el("span", { class: "og-num", "aria-hidden": "true", text: String(i + 1) }),
-    el("span", { class: "og-main" }, el("span", { class: "og-name-t", text: it.t }), s ? songSub(s) : el("span", { class: "og-sub", text: "楽曲一覧にない曲（長さ不明）" })),
+    el("span", { class: "og-main" }, songLine(it.t, s), songSub(s)),
     el("span", { class: "og-acts" },
       btn("up", `「${it.t}」を1つ上へ（いま ${i + 1} 曲目）`, "↑", i === 0),
       btn("down", `「${it.t}」を1つ下へ（いま ${i + 1} 曲目）`, "↓", i === n - 1),
@@ -198,16 +205,26 @@ function confirmBox(kind) {
       el("button", { type: "button", class: "sl-clear og-danger", "data-og": kind === "remove" ? "remove" : "clearall", "aria-describedby": "ogConfirmText", text: kind === "remove" ? "消す" : "すべて外す" })));
 }
 
-// 画面に出すお知らせ（読み上げは live の欄で。同じ文を2回読まないよう、こちらは読ませない）
-const statusLine = () => el("p", { class: "og-status", "aria-hidden": "true", text: notice });
+// 画面に出すお知らせ（読み上げは live の欄で。同じ文を2回読まないよう、こちらは読ませない）。
+// お知らせがないときは、使い方のひとことを薄く出す（空白のままにしない。消えても下の位置がずれないよう、いつも1行ぶんある）
+const HINT = "曲の右の ↑ ↓ で曲順を変え、✕ で外せます。";
+const statusLine = () => { const p = el("p", { class: "og-status", "aria-hidden": "true" }); paintStatus(p); return p; };
+function paintStatus(p = box?.querySelector(".og-status")) {
+  if (!p) return;
+  const hint = !notice && (current()?.items.length || 0) > 0;
+  p.textContent = notice || (hint ? HINT : "");
+  p.classList.toggle("og-status-hint", !notice);
+}
 
 function setlistCard(l) {
   const card = el("section", { class: "og-card og-list", "aria-label": "作っているセトリ" });
   const title = el("h3", { class: "og-title" + (l.mode !== "name" || !l.name.trim() ? " og-untitled" : ""), tabindex: "-1", text: listTitle(l) });
   title.hidden = !listTitle(l);
-  card.append(title, summary(l), statusLine(), nameBlock(l)); // お知らせは、合計の時間のすぐ下（セトリを見ながら操作しても目に入るように）
+  card.append(title, summary(l), statusLine()); // お知らせは、合計の時間のすぐ下（セトリを見ながら操作しても目に入るように）
   if (!l.items.length) card.append(el("p", { class: "og-empty", tabindex: "-1", text: "まだ曲がありません。上の検索窓で曲を探して、曲の右の「＋」を押すと、ここに足されます。" }));
   else card.append(el("ol", { class: "og-items" }, ...l.items.map((it, i) => itemRow(l, it, i))));
+  // ライブ名は、曲を並べ終わってから決める（曲の一覧の下に置く。運営の希望 12/4）
+  if (l.items.length) card.append(nameBlock(l));
   const foot = confirm
     ? confirmBox(confirm)
     : [l.items.length ? el("button", { type: "button", class: "sl-clear", "data-og": "askclear", text: "曲をすべて外す" }) : null,
@@ -248,7 +265,7 @@ function resultsCard(l) {
   card.append(el("ul", { class: "og-hits" }, ...shown.map((s) => {
     const k = keyOf(s.artist, s.title), c = inList.get(k) || 0;
     return el("li", { class: "og-hit" }, tile(s),
-      el("span", { class: "og-main" }, el("span", { class: "og-name-t", text: s.title }), songSub(s, c ? el("span", { class: "og-in", text: c > 1 ? `セトリに ${c} 回` : "セトリに入っています" }) : null)),
+      el("span", { class: "og-main" }, songLine(s.title, s), songSub(s, c ? el("span", { class: "og-in", text: c > 1 ? `セトリに ${c} 回` : "セトリに入っています" }) : null)),
       el("button", { type: "button", class: "og-add", "data-og": "add", "data-k": k, "aria-label": `「${s.title}」（${artistLabel(s)}）をセトリに追加` }, el("span", { "aria-hidden": "true", text: "＋" })));
   })));
   return card;
@@ -353,7 +370,9 @@ export function setupOriginal(el0, picksFn) {
     if (e.key !== STORE && e.key !== null) return;
     load();
     if (box.hidden) return;
-    if (box.contains(document.activeElement) && document.activeElement.matches(".og-name")) updateHead();
+    // 入力中でも、曲の数が変わったら（一覧・名前欄が合わなくなるので）作り直す
+    const shown = box.querySelectorAll(".og-items > li").length;
+    if (box.contains(document.activeElement) && document.activeElement.matches(".og-name") && shown === (current()?.items.length || 0)) updateHead();
     else render();
   });
 }
