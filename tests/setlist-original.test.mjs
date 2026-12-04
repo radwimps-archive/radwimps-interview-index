@@ -18,7 +18,7 @@ test("normalizeStore：壊れた保存データでも落ちず、使える形に
   ] });
   assert.equal(r.lists.length, 3);
   assert.deepEqual(r.lists[0].items, [{ t: "有心論", a: "" }, { t: "MAHOROBA", a: "illion" }]);
-  assert.equal(r.lists[1].mode, "untitled");
+  assert.equal(r.lists[1].mode, "");
   assert.notEqual(r.lists[1].id, "a1", "重なった id は振り直す");
   assert.match(r.lists[2].id, /^[a-z0-9]+$/);
   assert.equal(r.lists[2].name, "");

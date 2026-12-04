@@ -1294,8 +1294,8 @@ small { font-size: max(12px, .83em); }
 .og-pickbar .og-picker { flex: 1 1 220px; }
 .og-new, .og-foot .sl-clear, .og-confirm .sl-clear { min-height: 44px; }
 /* お知らせ：合計の時間のすぐ下。消えたときに下の「＋」の位置がずれないよう、空のときも高さは残す（色だけ消す） */
-.og-status { min-height: calc(1.6em + 16px); margin: -4px 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--chip-on); color: var(--ink); font-size: 13px; line-height: 1.6; }
-.og-status:empty { background: transparent; }
+.og-status { min-height: calc(1.6em + 16px); margin: -4px 0 8px; padding: 8px 12px; border-radius: 8px; background: var(--chip-on); color: var(--ink); font-size: 13px; line-height: 1.6; }
+.og-status.og-status-hint { background: transparent; color: var(--muted); }
 .og-card { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line-card); border-radius: 12px; background: var(--card); color: var(--ink); }
 .og-title { margin: 0 0 4px; font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
 .og-title.og-untitled { color: var(--muted); font-weight: 600; }
@@ -1304,8 +1304,9 @@ small { font-size: max(12px, .83em); }
 .og-total b { font-family: var(--f-mono); font-size: 18px; }
 .og-dot { margin: 0 8px; color: var(--muted); }
 .og-unknown { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
-.og-namebox { margin: 0 0 12px; padding: 0; border: 0; }
-.og-namebox legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.og-namebox { margin: 16px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line-card); }
+.og-namebox .og-hint { clear: both; margin: 0 0 8px; }
+.og-namebox legend { float: left; width: 100%; margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .og-modes { display: flex; flex-wrap: wrap; gap: 8px; }
 .og-mode { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-input); border-radius: 22px; background: var(--sunk); font-size: 14px; cursor: pointer; }
 .og-mode input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue, #1A3FA8); }
@@ -1320,6 +1321,9 @@ small { font-size: max(12px, .83em); }
 .og-num { flex: none; width: 2em; font-family: var(--f-mono); font-size: 14px; color: var(--muted); text-align: right; }
 .og-main { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
 .og-name-t { font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.og-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.og-len { flex: none; font-family: var(--f-mono); font-size: 13px; color: var(--ink-2); }
+.og-len-none { font-family: inherit; font-size: 12px; color: var(--muted); }
 .og-sub { font-size: 12px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
 .og-in { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--chip-on); color: var(--ink-2); }
 .og-acts { display: flex; flex: none; gap: 2px; }
