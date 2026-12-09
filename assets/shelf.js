@@ -114,7 +114,7 @@ function render() {
   const list = itemsOf(tab);
   const t = TABS.find((x) => x.slug === tab);
   if (!list.length) {
-    // 棚が空のとき（羊のメモは、絵と名前が決まってからここに置く）
+    // 棚が空のとき
     body.replaceChildren(h("p", { class: "shelf-empty", text: t.empty }));
     return;
   }
