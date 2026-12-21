@@ -1,8 +1,8 @@
 // assets/transfer.js
-// 「お気に入り」「あとで読む」「既読」を、ほかの端末に引き継ぐためのリンクを作る・読む処理です（会員登録なし）。
+// 「お気に入り」「あとで読む」「既読」「参加した公演」を、ほかの端末に引き継ぐためのリンクを作る・読む処理です（会員登録なし）。
 //
 // しくみ：
-//   記事の id の一覧を短く縮めて（圧縮）、サイトの URL の「#transfer=」のうしろに付けます。
+//   記事の id の一覧と、参加した公演の印の名前（公演日。例：2018-06-20）を短く縮めて（圧縮）、サイトの URL の「#transfer=」のうしろに付けます。
 //   「#」より後ろは、ブラウザからサーバーに送られないので、運営を含め、誰かに記録されることはありません。
 //   リンクを別の端末で開くと、このブラウザに追加してよいかを確かめてから読み込みます。
 // ※ 画面（ブラウザ）の部品は使わないので、node --test でもテストできます（tests/transfer.test.mjs）。
@@ -24,11 +24,16 @@ async function pipe(bytes, stream) {
 }
 const canZip = () => typeof CompressionStream === "function" && typeof DecompressionStream === "function";
 
-// 引き継ぎの文字を作ります：encodeMarks({ later: [id…], read: [id…], favorites: [id…] }) → "z…"（圧縮）または "u…"（圧縮できないブラウザ）
-// （お気に入りは f。f が無い以前のリンクも、そのまま読めます）
-export async function encodeMarks({ later = [], read = [], favorites = [] }) {
+// 参加した公演の印の名前の形（assets/attended.js と同じ）：公演日。同じ日の2公演目からは「#2」のように番号が付く
+const ATTENDED_OK = /^\d{4}(-\d{2}){0,2}(#\d{1,2})?$/;
+
+// 引き継ぎの文字を作ります：encodeMarks({ later: [id…], read: [id…], favorites: [id…], attended: [公演日…] }) → "z…"（圧縮）または "u…"（圧縮できないブラウザ）
+// （お気に入りは f、参加した公演は a。f や a が無い以前のリンクも、そのまま読めます。
+//   形の番号 v は 1 のまま。古い版のサイトで新しいリンクを開いても、a を飛ばして残りは読み込めるようにするため）
+export async function encodeMarks({ later = [], read = [], favorites = [], attended = [] }) {
   const data = { v: 1, l: later, r: read };
   if (favorites.length) data.f = favorites;
+  if (attended.length) data.a = attended;
   const json = JSON.stringify(data);
   const bytes = new TextEncoder().encode(json);
   if (canZip()) return "z" + toB64url(await pipe(bytes, new CompressionStream("deflate-raw")));
@@ -46,8 +51,9 @@ export async function decodeMarks(code) {
     if (bytes.length > 500000) return null;
     const data = JSON.parse(new TextDecoder().decode(bytes));
     const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string" && x.length > 0 && x.length < 160))] : []);
+    const lives = (v) => (Array.isArray(v) ? [...new Set(v.slice(0, 5000).filter((x) => typeof x === "string" && x.length < 20 && ATTENDED_OK.test(x)))] : []);
     if (!data || data.v !== 1) return null;
-    return { later: ids(data.l), read: ids(data.r), favorites: ids(data.f) };
+    return { later: ids(data.l), read: ids(data.r), favorites: ids(data.f), attended: lives(data.a) };
   } catch {
     return null;
   }
