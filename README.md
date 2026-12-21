@@ -59,7 +59,7 @@ assets/
   admin.js            運営管理の「記事の管理」（記事の編集と GitHub への保存。運営管理を開いたときだけ読み込み）
   feedback.js         ベータ版の表示と、ご意見・不具合の送信フォーム（Web3Forms 経由でメールに届く。未設定なら Google フォーム／GitHub の Issue）
   maker.js・maker.css 記事データ作成ツールの動きと見た目
-  transfer.js         「あとで読む」「既読」をほかの端末に引き継ぐリンク（会員登録なし）
+  transfer.js         「お気に入り」「あとで読む」「既読」「参加した公演」をほかの端末に引き継ぐリンク（会員登録なし）
   qrcode.js           QR コードを作る部品（MIT ライセンス、Kazuhiko Arase さん作）
   localfile.js        articles.html をパソコンで直接開いたときの案内
   ogp.png             SNS でリンクを貼ったときの画像

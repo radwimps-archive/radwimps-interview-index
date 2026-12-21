@@ -3,7 +3,7 @@
 //   1. data/articles.csv（記事）と data/releases.csv（年ごとの主なリリース）を読み込む
 //   2. 探す入口（人・曲や作品・年代・ライブ）、検索、種類のタブ、「さらに絞り込む」で記事一覧を絞り込む
 //   3. 記事をカードで表示する（最初は12件。「続きを表示」を押すと、残りをすべて出す）
-//   4. 「お気に入り」「あとで読む」「既読」を、このブラウザに保存する（「保存データの管理」でファイルへの書き出し・読み込み・引き継ぎも）
+//   4. 「お気に入り」「あとで読む」「既読」を、このブラウザに保存する（「保存データの管理」でファイルへの書き出し・読み込み・引き継ぎも。引き継ぎには「参加した公演」も入る）
 //   5. 運営管理（URL の末尾に #admin）：記事の追加・修正を GitHub に保存する（中身は assets/admin.js）
 // 記事を増やしたり直したりするときは、このファイルではなく data/articles.csv を編集します。
 // 絞り込みの状態は URL（例：?person=野田洋次郎&format=all）に入るので、そのままブックマークや共有ができます。
@@ -901,7 +901,7 @@ function showBackup() {
     h("p", { class: "modal-eyebrow", text: "MY DATA" }),
     h("h2", { id: "modalTitle", text: "保存データの管理" }),
     h("ul", { class: "counts", id: "backupCounts" }, ...countItems()),
-    h("p", { text: "「お気に入り」「あとで読む」「既読」「参加した公演」は、このブラウザだけに保存しています。機種変更やブラウザのデータ消去の前に、ファイルに書き出しておくことができます（4つとも書き出せます）。ほかの端末で使いたいときは、下の「ほかの端末に引き継ぐ」でリンク（QR コード）を作ってください（リンクで引き継げるのは「お気に入り」「あとで読む」「既読」です）。" }),
+    h("p", { text: "「お気に入り」「あとで読む」「既読」「参加した公演」は、このブラウザだけに保存しています。機種変更やブラウザのデータ消去の前に、ファイルに書き出しておくことができます（4つとも書き出せます）。ほかの端末で使いたいときは、下の「ほかの端末に引き継ぐ」でリンク（QR コード）を作ってください（リンクでも4つとも引き継げます）。" }),
     h("div", { class: "panelbtns" }, exportBtn, importBtn), file, msg,
     transferBox()
   ];
@@ -920,10 +920,10 @@ function transferBox() {
   const out = h("div", { class: "transfer-out", hidden: true });
   const tmsg = h("p", { class: "msg", role: "status" });
   make.addEventListener("click", async () => {
-    const later = Object.keys(S.marks.lt), read = Object.keys(S.marks.rd), favorites = Object.keys(S.marks.fv);
+    const later = Object.keys(S.marks.lt), read = Object.keys(S.marks.rd), favorites = Object.keys(S.marks.fv), lives = attKeys();
     tmsg.classList.remove("err");
-    if (!later.length && !read.length && !favorites.length) { tmsg.textContent = "まだ「お気に入り」も「あとで読む」も「既読」もありません。"; return; }
-    const url = location.origin + location.pathname + TRANSFER + await encodeMarks({ later, read, favorites });
+    if (!later.length && !read.length && !favorites.length && !lives.length) { tmsg.textContent = "まだ「お気に入り」も「あとで読む」も「既読」も「参加した公演」もありません。"; return; }
+    const url = location.origin + location.pathname + TRANSFER + await encodeMarks({ later, read, favorites, attended: lives });
     const copy = h("button", { type: "button", class: "btn", text: "リンクをコピー" });
     const field = h("input", { type: "text", readonly: true, class: "transfer-url", "aria-label": "引き継ぎ用のリンク", value: url });
     copy.addEventListener("click", async () => {
@@ -946,12 +946,12 @@ function transferBox() {
     kids.push(field, h("div", { class: "panelbtns" }, copy));
     out.replaceChildren(...kids);
     out.hidden = false;
-    tmsg.textContent = `お気に入り ${favorites.length} 件・あとで読む ${later.length} 件・既読 ${read.length} 件のリンクを作りました。`;
+    tmsg.textContent = `お気に入り ${favorites.length} 件・あとで読む ${later.length} 件・既読 ${read.length} 件・参加した公演 ${lives.length} 件のリンクを作りました。`;
   });
   return h("section", { class: "transfer" },
     h("h3", { text: "ほかの端末に引き継ぐ" }),
     h("p", { text: "スマホとパソコンなど、ほかの端末でも同じ記録を使いたいときに。リンク（QR コード）を作って、引き継ぎたい端末で開くと、そのブラウザに追加されます。会員登録は不要です。" }),
-    h("p", { class: "small-note", text: "リンクに入っているのは記事の番号だけで、名前などの個人情報は入っていません。リンクの中身はサーバーに送られず、運営にも記録されません。ただし、リンクを知っている人は同じ記録を読み込めます。" }),
+    h("p", { class: "small-note", text: "リンクに入っているのは記事の番号と、参加した公演の日付だけで、名前などの個人情報は入っていません。リンクの中身はサーバーに送られず、運営にも記録されません。ただし、リンクを知っている人は同じ記録を読み込めます。" }),
     h("div", { class: "panelbtns" }, make), tmsg, out);
 }
 
@@ -972,11 +972,12 @@ async function receiveTransfer() {
   yes.addEventListener("click", () => {
     const add = (kind, list) => { let n = 0; for (const id of list) if (!S.marks[kind][id]) { S.marks[kind][id] = 1; n++; } return n; };
     const nf = add("fv", data.favorites), nl = add("lt", data.later), nr = add("rd", data.read);
+    const na = attAdd(data.attended); // 参加した公演（リンクに入っていれば）
     saveMarks();
     renderMenu();
     render();
     yes.remove(); no.textContent = "閉じる";
-    msg.textContent = `追加しました（お気に入り ${nf} 件・あとで読む ${nl} 件・既読 ${nr} 件）。今ある記録はそのまま残ります。`;
+    msg.textContent = `追加しました（お気に入り ${nf} 件・あとで読む ${nl} 件・既読 ${nr} 件・参加した公演 ${na} 件）。今ある記録はそのまま残ります。`;
   });
   openModal([
     h("p", { class: "modal-eyebrow", text: "TRANSFER" }),
@@ -984,8 +985,9 @@ async function receiveTransfer() {
     h("ul", { class: "counts" },
       h("li", null, h("span", { text: "お気に入り" }), h("b", { text: `${data.favorites.length} 件` })),
       h("li", null, h("span", { text: "あとで読む" }), h("b", { text: `${data.later.length} 件` })),
-      h("li", null, h("span", { text: "既読" }), h("b", { text: `${data.read.length} 件` }))),
-    h("p", { text: "ほかの端末の「お気に入り」「あとで読む」「既読」を、このブラウザに追加しますか？ 今ある記録は消えません。" }),
+      h("li", null, h("span", { text: "既読" }), h("b", { text: `${data.read.length} 件` })),
+      h("li", null, h("span", { text: "参加した公演" }), h("b", { text: `${data.attended.length} 件` }))),
+    h("p", { text: "ほかの端末の「お気に入り」「あとで読む」「既読」「参加した公演」を、このブラウザに追加しますか？ 今ある記録は消えません。" }),
     h("div", { class: "panelbtns" }, yes, no), msg
   ]);
 }
