@@ -8,9 +8,9 @@
 #   tools/closing-switch.sh が各ページに写すためのもの。それ自体は公開しない）。
 # ・assets（見た目と動き）と data（記事などのデータ）は、フォルダごと公開します。
 # ・古い表示が残らないように、読み込むファイルに版の番号（?v=…）を付けます。
-#   番号は、Cloudflare なら CF_PAGES_COMMIT_SHA、GitHub なら GITHUB_SHA、手元なら git のコミットから取ります。
+#   番号は、Cloudflare Pages なら CF_PAGES_COMMIT_SHA、Cloudflare Workers（Workers Builds）なら WORKERS_CI_COMMIT_SHA、GitHub なら GITHUB_SHA、手元なら git のコミットから取ります。
 #   番号を付けられなかった読み込みが残っていたら、止めてお知らせします（assets のファイル名は、小文字の英字・数字・ハイフン・下線だけ）。
-# ・Cloudflare（サイトの住所のいちばん上で公開）では、404.html の「/radwimps-interview-index/」を「/」に直します（GitHub Pages ではそのまま）。
+# ・Cloudflare（Pages でも Workers でも。サイトの住所のいちばん上で公開）では、404.html の「/radwimps-interview-index/」を「/」に直します（GitHub Pages ではそのまま）。
 # ・まとめる先は OUT で変えられます（テストで使います）。macOS でも動くように、sed -i は使いません。
 
 set -eu
@@ -23,7 +23,7 @@ cp -r ./*.html assets data "$OUT/"
 # 公開しないページ
 rm -f "$OUT/closing.html"
 
-V=$(printf '%s' "${CF_PAGES_COMMIT_SHA:-${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || date +%s)}}" | cut -c1-8)
+V=$(printf '%s' "${CF_PAGES_COMMIT_SHA:-${WORKERS_CI_COMMIT_SHA:-${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || date +%s)}}}" | cut -c1-8)
 
 # ファイルを書き換える（一時ファイルを使う。GNU と BSD〔macOS〕の sed の違いを避けるため）
 edit() { f="$1"; shift; sed -E "$@" "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }
@@ -36,7 +36,7 @@ for f in "$OUT"/assets/*.js; do
   # js の中で読み込むほかの js（例："./shelf-data.js" → "./shelf-data.js?v=…"）。全部に同じ番号が付くので、同じファイルが2回読み込まれることはない
   edit "$f" "s#(\"\./[a-z0-9_-]+\.js)\"#\1?v=${V}\"#g"
 done
-if [ -n "${CF_PAGES:-}" ] && [ -f "$OUT/404.html" ]; then
+if { [ -n "${CF_PAGES:-}" ] || [ -n "${WORKERS_CI:-}" ]; } && [ -f "$OUT/404.html" ]; then
   edit "$OUT/404.html" "s#/radwimps-interview-index/#/#g"
 fi
 
