@@ -1,0 +1,12 @@
+// 正式版のサイト（main ブランチ）を Cloudflare Workers で配るための設定（2026-12-23）。
+// ・Cloudflare の Workers Builds が main の変更のたびに動き、「ビルドコマンド」sh tools/build.sh でまとめた _site を公開します。
+// ・name は Cloudflare の画面の Worker の名前と同じにします（違うと公開に失敗し、Cloudflare が直すための変更の提案（プルリクエスト）を作ります）。
+// ・正式版のプレビュー（preview/official ブランチ）は、そのブランチにある別の wrangler.jsonc（radwimps-archives-preview）を使います。
+{
+  "name": "radwimps-interview-index",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./_site",
+    "not_found_handling": "404-page"
+  }
+}
