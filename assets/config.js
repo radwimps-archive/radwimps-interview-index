@@ -6,7 +6,7 @@ export default {
   // 空欄（""）のままでも、GitHub Pages の URL（○○.github.io）で公開しているときは自動で見つけます。
   // 独自ドメインで公開するときだけ、ここに書いてください。
   // フッターの「誤りやリンク切れを知らせる」リンクに使います。
-  repoUrl: "",
+  repoUrl: "https://github.com/radwimps-archive/radwimps-interview-index",
 
   // タワーレコードのアフィリエイト（バリューコマース）の設定。
   // 提携が承認されたら、バリューコマースの管理画面に出る sid と pid の数字を "" の中に書きます。

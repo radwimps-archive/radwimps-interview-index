@@ -3,7 +3,7 @@
 RADWIMPS とメンバーのインタビュー・対談・ライブレポートを、人・曲や作品・年代・ライブから探せる索引サイトです。
 記事の本文は載せず、タイトル・掲載日・媒体名・短い説明と、掲載元へのリンクをまとめています。
 
-- 公開サイト：https://radwimps-archive.github.io/radwimps-interview-index/
+- 公開サイト：https://radwimps-archives.com/（正式版。2027-01-23 公開予定。それまでとベータ版は https://radwimps-archive.github.io/radwimps-interview-index/）
 - **運用マニュアル：[docs/manual.md](docs/manual.md)**（公開のしかた・記事の追加・リンク切れへの対応）
 - 記事データ作成ツール：公開サイトの `maker.html`
 

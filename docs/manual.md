@@ -673,7 +673,7 @@ MAHOROBA,まほろば,MAHOROBA,配信,2013,2,6,UBU,,,,illion,4:46
 
 ### 独自ドメインで公開する（任意）
 
-ドメインを取得したあと、「Settings」→「Pages」→「Custom domain」で設定します。くわしくは GitHub のヘルプ（<https://docs.github.com/ja/pages>）を見てください。独自ドメインにしたら、`assets/config.js` の `repoUrl` にリポジトリの URL を書いてください（フッターの「知らせる」リンクに使います）。
+Cloudflare Pages で公開するときは、Cloudflare の Pages のプロジェクトの「カスタムドメイン」で設定します（正式版は `radwimps-archives.com`。2026-12-23 に取得）。GitHub Pages で使うときは、「Settings」→「Pages」→「Custom domain」で設定します（<https://docs.github.com/ja/pages>）。独自ドメインにしたら、`assets/config.js` の `repoUrl` にリポジトリの URL を書いてください（フッターの「知らせる」リンクに使います。正式版では書き込み済み）。
 
 ---
 
@@ -1121,7 +1121,7 @@ GitHub Pages だけでは、サイトが何回見られたかはわかりませ�
 
 - 合鍵（`CF_API_TOKEN`）は Worker の中にだけ置きます。サイトのファイル・GitHub・チャットには書かないでください。数字を読むだけの合鍵なので、もし漏れても設定を変えられることはありませんが、そのときは①の画面で削除して作り直します。
 - `worker/stats-worker.js` は GitHub Pages には公開されません（Worker に貼るための元のファイルです）。中身を直したときは、②の3〜4をやり直します。
-- 中継役は `radwimps-archive.github.io` の数字だけを、`radwimps-archive.github.io` の画面にだけ返します。独自ドメインにしたときは、ファイルのいちばん上の `SITE_HOST` と `ALLOWED_ORIGINS` を書き換えて貼り直します。
+- 中継役は `radwimps-archives.com`（正式版の独自ドメイン）の数字だけを、`radwimps-archives.com` の画面にだけ返します（2026-12-23 に github.io から書き換え。Worker に貼り直すのは正式版の公開のとき）。住所を変えたときは、ファイルのいちばん上の `SITE_HOST` と `ALLOWED_ORIGINS` を書き換えて貼り直します。
 - Worker の無料枠は1日10万回なので、運営管理で見るだけなら料金はかかりません。
 - やめるときは、Cloudflare で Worker と合鍵（①の画面）を削除します。運営管理には「中継役につながりません」と出るだけで、サイトのほかの部分には影響しません。
 

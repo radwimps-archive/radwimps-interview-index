@@ -37,7 +37,7 @@ export function pageName(p) {
 export function refName(host) {
   const s = String(host || "").toLowerCase().replace(/^www\./, "");
   if (!s) return "直接・ブックマークなど";
-  if (s === "radwimps-archive.github.io") return "サイトの中の移動";
+  if (s === "radwimps-archives.com" || s === "radwimps-archive.github.io") return "サイトの中の移動";
   if (/(^|\.)google\./.test(s)) return "Google 検索";
   if (/(^|\.)yahoo\.(co\.jp|com)$/.test(s)) return "Yahoo! 検索";
   if (/(^|\.)bing\.com$/.test(s)) return "Bing 検索";
