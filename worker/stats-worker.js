@@ -9,8 +9,8 @@
 //   ADMIN_KEY   （シークレット）：運営管理で入れる合言葉（12文字以上）。
 //   ACCOUNT_ID  （なくてもよい） ：Cloudflare のアカウント ID。空なら合鍵から自動で見つけます。
 
-const SITE_HOST = "radwimps-archive.github.io";        // 数えるサイト
-const ALLOWED_ORIGINS = ["https://radwimps-archive.github.io"]; // 数字を渡してよいサイト
+const SITE_HOST = "radwimps-archives.com";              // 数えるサイト（正式版の独自ドメイン。2026-12-23 に変更）
+const ALLOWED_ORIGINS = ["https://radwimps-archives.com"]; // 数字を渡してよいサイト
 const API = "https://api.cloudflare.com/client/v4";
 const JST = 9 * 3600 * 1000; // 日本時間（日の区切りに使う）
 

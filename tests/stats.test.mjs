@@ -25,6 +25,7 @@ test("ページ名・来た場所の名前", () => {
   assert.equal(refName("t.co"), "X（旧Twitter）");
   assert.equal(refName("search.yahoo.co.jp"), "Yahoo! 検索");
   assert.equal(refName("example.org"), "example.org");
+  assert.equal(refName("radwimps-archives.com"), "サイトの中の移動");
   assert.equal(countryName("JP"), "日本");
   assert.equal(countryName(""), "不明");
 });
@@ -41,7 +42,7 @@ test("グラフの目盛りの上限は、きりのいい数", () => {
 const KEY = "himitsu-no-aikotoba";
 const ENV = { ADMIN_KEY: KEY, CF_API_TOKEN: "dummy" };
 const req = (days, key = KEY, method = "GET") => new Request(`https://x.workers.dev/?days=${days}`,
-  { method, headers: { Origin: "https://radwimps-archive.github.io", ...(key ? { "X-Admin-Key": key } : {}) } });
+  { method, headers: { Origin: "https://radwimps-archives.com", ...(key ? { "X-Admin-Key": key } : {}) } });
 
 function fakeCloudflare(handler) {
   const calls = [];
@@ -59,7 +60,7 @@ test("中継役：合言葉が違うと数字を返さない（Cloudflare にも
     assert.equal((await worker.fetch(req(7), { ...ENV, ADMIN_KEY: "short" })).status, 500);
     const pre = await worker.fetch(req(7, "", "OPTIONS"), ENV);
     assert.equal(pre.status, 204);
-    assert.equal(pre.headers.get("Access-Control-Allow-Origin"), "https://radwimps-archive.github.io");
+    assert.equal(pre.headers.get("Access-Control-Allow-Origin"), "https://radwimps-archives.com");
     assert.equal(cf.calls.length, 0);
   } finally { cf.restore(); }
 });
@@ -74,7 +75,7 @@ test("中継役：1時間ごとの数字を日本時間の日ごとにまとめ�
     if (url.endsWith("/accounts?per_page=5")) return json({ result: [{ id: "acc123" }] });
     const q = JSON.parse(init.body).query;
     assert.match(q, /accountTag: "acc123"/);
-    assert.match(q, /requestHost: "radwimps-archive\.github\.io"/);
+    assert.match(q, /requestHost: "radwimps-archives\.com"/);
     return json({ data: { viewer: { accounts: [{
       total: [{ count: 30, sum: { visits: 12 } }],
       timeline: [
