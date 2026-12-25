@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 const PAGES = ["index.html", "articles.html", "history.html", "songs.html", "shelf.html", "members.html", "setlist.html", "maker.html", "404.html"];
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 
-for (const page of [...PAGES, "closing.html"]) { // closing.html は公開しないが、写す元なので同じ決まりを確かめる
+for (const page of [...PAGES, "closing.html", "moved.html"]) { // closing.html・moved.html は公開しないが、写す元なので同じ決まりを確かめる
   test(`${page}：CSP が書かれている`, () => {
     const m = read(page).match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
     assert.ok(m, "CSP の <meta> がありません");
@@ -39,7 +39,7 @@ test("history.html：検索窓は type=\"search\"・100文字まで・読み上�
   assert.match(html, /<label class="sl-search-box">[\s\S]*?<span class="sl-visually-hidden">[^<]+<\/span>[\s\S]*?<input id="histSearch"/, "読み上げ用のラベルがありません");
 });
 
-test("tools/build.sh：すべてのページ（404.html も）をまとめ、読み込む js・css に版の番号を付ける。closing.html は公開しない", () => {
+test("tools/build.sh：すべてのページ（404.html も）をまとめ、読み込む js・css に版の番号を付ける。closing.html・moved.html は公開しない", () => {
   const out = mkdtempSync(join(tmpdir(), "build-"));
   try {
     execFileSync("sh", ["tools/build.sh"], { cwd: new URL("../", import.meta.url), env: { ...process.env, OUT: out, GITHUB_SHA: "abcdef1234567890" }, stdio: "pipe" });
@@ -57,11 +57,34 @@ test("tools/build.sh：すべてのページ（404.html も）をまとめ、読
   assert.match(read(".github/workflows/deploy.yml"), /sh tools\/build\.sh/, "GitHub Pages の公開でも同じものを使う");
 });
 
-test("ページの一覧（PAGES）が、いちばん上の階層の .html と同じ（足したページがテストから漏れないように。closing.html は公開しないので除く）", () => {
-  const files = readdirSync(new URL("../", import.meta.url)).filter((f) => f.endsWith(".html") && f !== "closing.html").sort();
+test("ページの一覧（PAGES）が、いちばん上の階層の .html と同じ（足したページがテストから漏れないように。closing.html・moved.html は公開しないので除く）", () => {
+  const files = readdirSync(new URL("../", import.meta.url)).filter((f) => f.endsWith(".html") && f !== "closing.html" && f !== "moved.html").sort();
   assert.deepEqual([...PAGES].sort(), files);
 });
 
 test("404.html の assets の読み込みは / から始まる（深い住所で開いても表示が崩れない）", () => {
   for (const m of read("404.html").matchAll(/(?:href|src)="([^"#][^"]*assets\/[^"]+)"/g)) assert.match(m[1], /^\//, `404.html の ${m[1]} は "/radwimps-interview-index/assets/…" の形にします`);
+});
+
+test("tools/build.sh：MOVED_NOTICE を付けると（GitHub Pages の旧サイトだけ）、すべてのページが「新しいアドレスに移りました」の案内になる", () => {
+  const out = mkdtempSync(join(tmpdir(), "build-moved-"));
+  try {
+    execFileSync("sh", ["tools/build.sh"], { cwd: new URL("../", import.meta.url), env: { ...process.env, OUT: out, GITHUB_SHA: "abcdef1234567890", MOVED_NOTICE: "1" }, stdio: "pipe" });
+    const built = readdirSync(out).filter((f) => f.endsWith(".html")).sort();
+    assert.deepEqual(built, [...PAGES].sort(), "ページの数と名前は変わらない（古い住所がどれも案内になる）");
+    for (const f of built) {
+      const html = readFileSync(join(out, f), "utf8");
+      assert.match(html, /新しいアドレスに移りました/, `${f} が案内になっていない`);
+      assert.match(html, /assets\/moved\.js\?v=abcdef12"/, `${f}：moved.js に版の番号がない`);
+      assert.match(html, /<meta name="robots" content="noindex">/, `${f}：古い住所は検索に載せない`);
+    }
+    for (const m of readFileSync(join(out, "404.html"), "utf8").matchAll(/(?:href|src)="([^"#][^"]*assets\/[^"]+)"/g)) assert.match(m[1], /^\/radwimps-interview-index\/assets\//, `404.html の ${m[1]}`);
+  } finally { rmSync(out, { recursive: true, force: true }); }
+  // MOVED_NOTICE を付けないとき（Cloudflare）は、ふつうのサイトのまま
+  const out2 = mkdtempSync(join(tmpdir(), "build-normal-"));
+  try {
+    execFileSync("sh", ["tools/build.sh"], { cwd: new URL("../", import.meta.url), env: { ...process.env, OUT: out2, WORKERS_CI: "1", WORKERS_CI_COMMIT_SHA: "abcdef1234567890", MOVED_NOTICE: "" }, stdio: "pipe" });
+    for (const f of readdirSync(out2).filter((x) => x.endsWith(".html"))) assert.doesNotMatch(readFileSync(join(out2, f), "utf8"), /新しいアドレスに移りました/, `${f} が案内になってしまっている`);
+  } finally { rmSync(out2, { recursive: true, force: true }); }
+  assert.match(read(".github/workflows/deploy.yml"), /MOVED_NOTICE: "1"/, "GitHub Pages の公開で案内に切り替える");
 });

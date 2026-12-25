@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 旧サイト（github.io のアドレス）に出す「新しいアドレスに移りました」の案内ページの元です。それ自体は公開しません。
+     GitHub Pages に公開するときだけ（.github/workflows/deploy.yml が MOVED_NOTICE=1 を付ける）、tools/build.sh がこのファイルを
+     すべてのページ（index.html・articles.html・…・404.html）に写します。Cloudflare（新しいアドレス）には写しません。
+     新しいアドレスは assets/config.js の movedTo に書きます。
+     安全のための決まり（CSP）：HTML の中に直接 <script> や style="…" を書くと動かないので、assets/moved.js・closing.css に書いてください。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>RADWIMPS Archives｜新しいアドレスに移りました</title>
+<meta name="description" content="RADWIMPS Archives は正式版になり、新しいアドレス radwimps-archives.com に移りました。">
+<meta property="og:title" content="RADWIMPS Archives｜新しいアドレスに移りました">
+<meta property="og:description" content="正式版は新しいアドレス radwimps-archives.com でご覧いただけます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://radwimps-archives.com/">
+<meta property="og:site_name" content="RADWIMPS Archives">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://radwimps-archives.com/assets/ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0A0B12">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/closing.css">
+<script type="module" src="assets/moved.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">本文へ移動</a>
+
+<header class="cl-header">
+  <p class="cl-brand">RADWIMPS<span>Archives</span></p>
+</header>
+
+<main id="main">
+  <p class="cl-eyebrow">好きな曲から、気になる人から。</p>
+  <h1 class="cl-title">RADWIMPS <span>ARCHIVES</span></h1>
+  <p class="cl-lead">新しいアドレスに移りました。</p>
+
+  <section class="cl-section" aria-labelledby="newTitle">
+    <h2 id="newTitle">正式版は、新しいアドレスでご覧ください</h2>
+    <p>ベータ版をご利用いただき、ありがとうございました。RADWIMPS Archives は正式版になり、アドレスが変わりました。</p>
+    <p class="cl-url"><a id="newLink" href="https://radwimps-archives.com/">radwimps-archives.com</a></p>
+    <div class="cl-actions">
+      <a id="openBtn" class="cl-btn primary" href="https://radwimps-archives.com/">新しいサイトを開く</a>
+    </div>
+    <p class="cl-note">ブックマークやホーム画面のアイコンは、新しいアドレスで登録し直してください。</p>
+  </section>
+
+  <section class="cl-section" aria-labelledby="dataTitle">
+    <h2 id="dataTitle">保存データを新しいサイトに持っていく</h2>
+    <p id="dataCount"></p>
+    <div id="dataBox" hidden>
+      <p>アドレスが変わったため、このブラウザに残っている記録は、そのままでは新しいサイトに引き継がれません。下のボタンを押すと新しいサイトが開き、記録を追加してよいかを確かめる画面が出ます。「このブラウザに追加する」を押せば、引き継ぎは終わりです。</p>
+      <div class="cl-actions">
+        <a id="carryBtn" class="cl-btn primary" href="https://radwimps-archives.com/">記録を持って新しいサイトへ</a>
+      </div>
+      <p class="cl-note">ベータ版を使っていたのと同じ端末・同じブラウザで、このページを開いてください。ほかの端末でも使いたいときは、新しいサイトに引き継いだあと、「保存データの管理」の「ほかの端末に引き継ぐ」を使ってください。</p>
+      <p class="cl-note">うまくいかないときは、ファイルに書き出しておけば、新しいサイトの「保存データの管理」で読み込めます。</p>
+      <div class="cl-actions">
+        <button type="button" id="exportBtn" class="cl-btn">ファイルに書き出す</button>
+      </div>
+    </div>
+    <p id="dataMsg" class="cl-msg" role="status"></p>
+  </section>
+</main>
+
+<footer class="cl-footer">
+  <p>UNOFFICIAL FAN ARCHIVE · 本人・所属事務所・各媒体とは関係ありません。</p>
+</footer>
+</body>
+</html>
