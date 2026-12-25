@@ -42,6 +42,10 @@ jobs:
         run: node tools/validate.mjs
 
       - name: 公開するファイルをまとめる（版の番号も付ける。中身は tools/build.sh。Cloudflare の「ビルドコマンド」と同じ）
+        # 正式版は新しいアドレス（radwimps-archives.com。Cloudflare）で公開するので、github.io のほうは
+        # すべてのページを「新しいアドレスに移りました」の案内（moved.html）にします。案内をやめるときは、下の env の2行を消します。
+        env:
+          MOVED_NOTICE: "1"
         run: sh tools/build.sh
 
       - name: GitHub Pages の準備

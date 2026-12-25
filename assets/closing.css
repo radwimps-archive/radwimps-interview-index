@@ -90,6 +90,10 @@ main { flex: 1 0 auto; width: 100%; max-width: 640px; margin: 0 auto; padding: 5
 .cl-mail input[type="email"]:focus { outline: 2px solid var(--white); outline-offset: 2px; }
 .cl-note { font-size: 12px; line-height: 1.8; }
 
+/* 新しいアドレス（moved.html で使います） */
+.cl-url { margin: 4px 0 0; font-size: 18px; letter-spacing: .06em; }
+.cl-url a { color: var(--white); text-underline-offset: 4px; }
+
 .cl-msg { min-height: 1.8em; margin: 10px 0 0; font-size: 13px; color: var(--white); }
 
 /* フッター */

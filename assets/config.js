@@ -37,6 +37,10 @@ export default {
   // github.io のサイト（ベータ版）では使わず、いつものブランチ（main）に保存します。正式版を main に入れたら空欄（""）にします。
   previewSaveBranch: "design/blue-theme",
 
+  // 新しいアドレス（https:// で始まり、/ で終わる形）。旧サイト（github.io のアドレス）の「新しいアドレスに移りました」の案内（moved.html）で、
+  // 新しいサイトへのリンクと、保存データの引き継ぎ用のリンクの行き先に使います。
+  movedTo: "https://radwimps-archives.com/",
+
   // お知らせ用の X（旧 Twitter）のアカウント名（@ のあと）。書くと、公開終了の予告に「公開日に関しては X にてお知らせしております」とリンクが出ます。
   x: "cameradic_man",
 
