@@ -17,6 +17,7 @@ import {
 } from "./data.js";
 import { h, isAdminDevice, setAdminDevice, setupMenu, downloadFile, watchScrollFade, watchStuck } from "./ui.js";
 import { encodeMarks, decodeMarks, PREFIX as TRANSFER } from "./transfer.js";
+import { readOriginals, addOriginals, cleanPacked, MAX_LISTS as MAX_ORIGINALS } from "./originals.js";
 import { attended } from "./attended.js";
 // 公開直後は、ほかのページで読み込んだ古い attended.js がキャッシュに残っていることがある（keys・addMany がない）。そのときも小窓は開けるように
 const attKeys = () => (typeof attended.keys === "function" ? attended.keys() : []);
@@ -880,10 +881,10 @@ $("#modalClose").addEventListener("click", closeModal);
 $("#modal").addEventListener("click", (e) => { if (e.target === $("#modal")) closeModal(); });
 $("#modal").addEventListener("close", () => { if (modalBack && document.contains(modalBack)) modalBack.focus(); modalBack = null; });
 
-// 保存データの件数（小窓の上の4つ）。読み込んだあとや、別のタブで変わったときに書き直す
+// 保存データの件数（小窓の上の5つ。オリジナルのセトリは、曲が1曲以上あるものだけ数える）。読み込んだあとや、別のタブで変わったときに書き直す
 function countItems() {
   const count = (k) => Object.keys(S.marks[k]).length;
-  return [["お気に入り", count("fv")], ["あとで読む", count("lt")], ["既読", count("rd")], ["参加した公演", attKeys().length]]
+  return [["お気に入り", count("fv")], ["あとで読む", count("lt")], ["既読", count("rd")], ["参加した公演", attKeys().length], ["オリジナルのセトリ", readOriginals().length]]
     .map(([l, n]) => h("li", null, h("span", { text: l }), h("b", { text: `${n} 件` })));
 }
 function refreshCounts() { const ul = document.getElementById("backupCounts"); if (ul) ul.replaceChildren(...countItems()); }
@@ -901,7 +902,7 @@ function showBackup() {
     h("p", { class: "modal-eyebrow", text: "MY DATA" }),
     h("h2", { id: "modalTitle", text: "保存データの管理" }),
     h("ul", { class: "counts", id: "backupCounts" }, ...countItems()),
-    h("p", { text: "「お気に入り」「あとで読む」「既読」「参加した公演」は、このブラウザだけに保存しています。機種変更やブラウザのデータ消去の前に、ファイルに書き出しておくことができます（4つとも書き出せます）。ほかの端末で使いたいときは、下の「ほかの端末に引き継ぐ」でリンク（QR コード）を作ってください（リンクでも4つとも引き継げます）。" }),
+    h("p", { text: "「お気に入り」「あとで読む」「既読」「参加した公演」と、SET LIST で作った「オリジナルのセトリ」は、このブラウザだけに保存しています。機種変更やブラウザのデータ消去の前に、ファイルに書き出しておくことができます（5つとも書き出せます）。ほかの端末で使いたいときは、下の「ほかの端末に引き継ぐ」でリンク（QR コード）を作ってください（リンクでも5つとも引き継げます）。" }),
     h("div", { class: "panelbtns" }, exportBtn, importBtn), file, msg,
     transferBox()
   ];
@@ -920,10 +921,10 @@ function transferBox() {
   const out = h("div", { class: "transfer-out", hidden: true });
   const tmsg = h("p", { class: "msg", role: "status" });
   make.addEventListener("click", async () => {
-    const later = Object.keys(S.marks.lt), read = Object.keys(S.marks.rd), favorites = Object.keys(S.marks.fv), lives = attKeys();
+    const later = Object.keys(S.marks.lt), read = Object.keys(S.marks.rd), favorites = Object.keys(S.marks.fv), lives = attKeys(), originals = readOriginals();
     tmsg.classList.remove("err");
-    if (!later.length && !read.length && !favorites.length && !lives.length) { tmsg.textContent = "まだ「お気に入り」も「あとで読む」も「既読」も「参加した公演」もありません。"; return; }
-    const url = location.origin + location.pathname + TRANSFER + await encodeMarks({ later, read, favorites, attended: lives });
+    if (!later.length && !read.length && !favorites.length && !lives.length && !originals.length) { tmsg.textContent = "まだ「お気に入り」も「あとで読む」も「既読」も「参加した公演」も「オリジナルのセトリ」もありません。"; return; }
+    const url = location.origin + location.pathname + TRANSFER + await encodeMarks({ later, read, favorites, attended: lives, originals });
     const copy = h("button", { type: "button", class: "btn", text: "リンクをコピー" });
     const field = h("input", { type: "text", readonly: true, class: "transfer-url", "aria-label": "引き継ぎ用のリンク", value: url });
     copy.addEventListener("click", async () => {
@@ -946,12 +947,12 @@ function transferBox() {
     kids.push(field, h("div", { class: "panelbtns" }, copy));
     out.replaceChildren(...kids);
     out.hidden = false;
-    tmsg.textContent = `お気に入り ${favorites.length} 件・あとで読む ${later.length} 件・既読 ${read.length} 件・参加した公演 ${lives.length} 件のリンクを作りました。`;
+    tmsg.textContent = `お気に入り ${favorites.length} 件・あとで読む ${later.length} 件・既読 ${read.length} 件・参加した公演 ${lives.length} 件・オリジナルのセトリ ${originals.length} 件のリンクを作りました。`;
   });
   return h("section", { class: "transfer" },
     h("h3", { text: "ほかの端末に引き継ぐ" }),
     h("p", { text: "スマホとパソコンなど、ほかの端末でも同じ記録を使いたいときに。リンク（QR コード）を作って、引き継ぎたい端末で開くと、そのブラウザに追加されます。会員登録は不要です。" }),
-    h("p", { class: "small-note", text: "リンクに入っているのは記事の番号と、参加した公演の日付だけで、名前などの個人情報は入っていません。リンクの中身はサーバーに送られず、運営にも記録されません。ただし、リンクを知っている人は同じ記録を読み込めます。" }),
+    h("p", { class: "small-note", text: "リンクに入っているのは記事の番号と、参加した公演の日付と、自分で作ったセトリ（ライブ名と曲名）だけで、名前などの個人情報は入っていません。リンクの中身はサーバーに送られず、運営にも記録されません。ただし、リンクを知っている人は同じ記録を読み込めます。" }),
     h("div", { class: "panelbtns" }, make), tmsg, out);
 }
 
@@ -973,11 +974,12 @@ async function receiveTransfer() {
     const add = (kind, list) => { let n = 0; for (const id of list) if (!S.marks[kind][id]) { S.marks[kind][id] = 1; n++; } return n; };
     const nf = add("fv", data.favorites), nl = add("lt", data.later), nr = add("rd", data.read);
     const na = attAdd(data.attended); // 参加した公演（リンクに入っていれば）
+    const og = addOriginals(data.originals); // オリジナルのセトリ（リンクに入っていれば。同じものは二重に足さない）
     saveMarks();
     renderMenu();
     render();
     yes.remove(); no.textContent = "閉じる";
-    msg.textContent = `追加しました（お気に入り ${nf} 件・あとで読む ${nl} 件・既読 ${nr} 件・参加した公演 ${na} 件）。今ある記録はそのまま残ります。`;
+    msg.textContent = `追加しました（お気に入り ${nf} 件・あとで読む ${nl} 件・既読 ${nr} 件・参加した公演 ${na} 件・オリジナルのセトリ ${og.added} 件）。今ある記録はそのまま残ります。` + originalsNote(og);
   });
   openModal([
     h("p", { class: "modal-eyebrow", text: "TRANSFER" }),
@@ -986,20 +988,29 @@ async function receiveTransfer() {
       h("li", null, h("span", { text: "お気に入り" }), h("b", { text: `${data.favorites.length} 件` })),
       h("li", null, h("span", { text: "あとで読む" }), h("b", { text: `${data.later.length} 件` })),
       h("li", null, h("span", { text: "既読" }), h("b", { text: `${data.read.length} 件` })),
-      h("li", null, h("span", { text: "参加した公演" }), h("b", { text: `${data.attended.length} 件` }))),
-    h("p", { text: "ほかの端末の「お気に入り」「あとで読む」「既読」「参加した公演」を、このブラウザに追加しますか？ 今ある記録は消えません。" }),
+      h("li", null, h("span", { text: "参加した公演" }), h("b", { text: `${data.attended.length} 件` })),
+      h("li", null, h("span", { text: "オリジナルのセトリ" }), h("b", { text: `${data.originals.length} 件` }))),
+    h("p", { text: "ほかの端末の「お気に入り」「あとで読む」「既読」「参加した公演」「オリジナルのセトリ」を、このブラウザに追加しますか？ 今ある記録は消えません。" }),
     h("div", { class: "panelbtns" }, yes, no), msg
   ]);
 }
 
+// オリジナルのセトリを足したときの、ひとこと（足せなかったものがあるときだけ）
+function originalsNote(r) {
+  if (r.error) return " オリジナルのセトリは、このブラウザに保存できませんでした。";
+  return (r.same ? ` 同じオリジナルのセトリ ${r.same} 件は、もうあるので足していません。` : "")
+    + (r.full ? ` オリジナルのセトリは ${MAX_ORIGINALS} 件までなので、${r.full} 件は足せませんでした（SET LIST の「オリジナル」で、いらないセトリを消してからもう一度開いてください）。` : "");
+}
+
 function exportMarks(msg) {
   // バージョン5から、参加した公演（attended。公演日の印の名前）も入る
-  const data = { app: "radwimps-interview-index", version: 5, exportedAt: new Date().toISOString(), bookmarks: [], favorites: Object.keys(S.marks.fv), later: Object.keys(S.marks.lt), read: Object.keys(S.marks.rd), attended: attKeys() };
+  // バージョン6から、オリジナルのセトリ（originals。形は originals.js の「運ぶ形」）も入る
+  const data = { app: "radwimps-interview-index", version: 6, exportedAt: new Date().toISOString(), bookmarks: [], favorites: Object.keys(S.marks.fv), later: Object.keys(S.marks.lt), read: Object.keys(S.marks.rd), attended: attKeys(), originals: readOriginals() };
   const d = new Date();
   const name = `radwimps-archive-backup-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.json`;
   downloadFile(name, JSON.stringify(data, null, 2), "application/json");
   msg.classList.remove("err");
-  msg.textContent = `お気に入り ${data.favorites.length} 件・あとで読む ${data.later.length} 件・既読 ${data.read.length} 件・参加した公演 ${data.attended.length} 件をファイルに書き出しました。`;
+  msg.textContent = `お気に入り ${data.favorites.length} 件・あとで読む ${data.later.length} 件・既読 ${data.read.length} 件・参加した公演 ${data.attended.length} 件・オリジナルのセトリ ${data.originals.length} 件をファイルに書き出しました。`;
 }
 async function importMarks(file, msg) {
   try {
@@ -1010,10 +1021,11 @@ async function importMarks(file, msg) {
     const nf = add("fv", data.favorites); // 今の「お気に入り」（バージョン4から）
     const nl = add("lt", [...ids(data.later), ...ids(data.bookmarks)]), nr = add("rd", data.read); // 以前の「お気に入り（★）」は、あとで読むへ
     const na = attAdd(data.attended); // バージョン5から
+    const og = addOriginals(cleanPacked(data.originals)); // バージョン6から
     saveMarks();
     render();
     msg.classList.remove("err");
-    msg.textContent = `読み込みました（お気に入り ${nf} 件・あとで読む ${nl} 件・既読 ${nr} 件・参加した公演 ${na} 件を追加）。今ある記録はそのまま残ります。`;
+    msg.textContent = `読み込みました（お気に入り ${nf} 件・あとで読む ${nl} 件・既読 ${nr} 件・参加した公演 ${na} 件・オリジナルのセトリ ${og.added} 件を追加）。今ある記録はそのまま残ります。` + originalsNote(og);
     refreshCounts();
   } catch {
     msg.classList.add("err");
