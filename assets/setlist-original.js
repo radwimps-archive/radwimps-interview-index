@@ -6,15 +6,16 @@
 //   ・曲は「曲名・長さ」と名義だけを出す（作品名・アルバム名は出さない）
 //   ・曲の長さ（data/songs.csv の「長さ」）から、合計の時間を出す。長さがわからない曲は合計に入れず、その数を出す
 //   ・いくつでも作れる（「＋ 新しく作る」）。作ったセトリは、見ている人のブラウザの中だけに保存する（サーバーには送らない）
+//   ・ほかの端末へは、記事一覧の「保存データの管理」の引き継ぎ用のリンクとファイルで運べる（処理は originals.js）
 // 曲は data/songs.csv の全部（illion の曲・劇伴も）から選べる。曲名と名義で覚えるので、楽曲一覧の曲名を変えると、その曲は「楽曲一覧にない曲」になる。
 // 同じブラウザでこのページを2つ開いていても消し合わないよう、変えるたびに保存してある最新を読み直してから当て、ほかのタブで変わったら読み直す。
 
 import { parseSongs, lengthLabel } from "./data.js";
 import { h as el } from "./ui.js";
 import { looseMatchAll, fold } from "./search.js";
+import { ORIGINALS_STORE as STORE, MAX_LISTS, MAX_ITEMS, MAX_NAME } from "./originals.js"; // 保存の場所と上限（引き継ぎリンク・バックアップと同じものを使う）
 
-const STORE = "radwimps-interview-index:originals";
-export const MAX_LISTS = 50, MAX_ITEMS = 100, MAX_NAME = 60;
+export { MAX_LISTS, MAX_ITEMS, MAX_NAME };
 const MAX_HITS = 60, PICKS = 8;
 export const NAME_MODES = [
   { value: "name", label: "名前を付ける" },

@@ -29,7 +29,7 @@ test("movedPage：新しいサイトにもあるページは同じページへ�
 });
 
 test("引き継ぎ用のリンク：記事一覧のページに #transfer= を付け、新しいサイトでそのまま読める", async () => {
-  const marks = { later: ["a1", "b2"], read: ["c3"], favorites: ["d4"], attended: ["2018-06-20", "2023-11-04#2"] };
+  const marks = { later: ["a1", "b2"], read: ["c3"], favorites: ["d4"], attended: ["2018-06-20", "2023-11-04#2"], originals: [{ n: "わたしのセトリ", m: "name", i: [["前前前世"], ["Hello", "illion"]] }] };
   const url = transferPage(BASE) + PREFIX + await encodeMarks(marks);
   assert.ok(url.startsWith("https://radwimps-archives.com/articles.html#transfer="));
   const back = await decodeMarks(url.slice(url.indexOf(PREFIX) + PREFIX.length));

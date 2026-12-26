@@ -9,17 +9,17 @@ test("引き継ぎ：作った文字を読むと、同じ記録に戻る", async
   const later = ["2026-natalie-noda", "hirose-toyokeizai-961946"], read = ["a", "b", "日本語のid"];
   const code = await encodeMarks({ later, read });
   assert.match(code, /^[zu][A-Za-z0-9_-]+$/, "URL にそのまま使える文字だけ");
-  assert.deepEqual(await decodeMarks(code), { later, read, favorites: [], attended: [] });
+  assert.deepEqual(await decodeMarks(code), { later, read, favorites: [], attended: [], originals: [] });
 });
 
 test("引き継ぎ：お気に入りも一緒に引き継げる", async () => {
   const later = ["a"], read = ["b"], favorites = ["2026-natalie-noda", "c"];
-  assert.deepEqual(await decodeMarks(await encodeMarks({ later, read, favorites })), { later, read, favorites, attended: [] });
+  assert.deepEqual(await decodeMarks(await encodeMarks({ later, read, favorites })), { later, read, favorites, attended: [], originals: [] });
 });
 
 test("引き継ぎ：お気に入りが入る前に作ったリンクも読める", async () => {
   const code = "u" + btoa(JSON.stringify({ v: 1, l: ["x"], r: ["y"] })).replace(/=+$/, "");
-  assert.deepEqual(await decodeMarks(code), { later: ["x"], read: ["y"], favorites: [], attended: [] });
+  assert.deepEqual(await decodeMarks(code), { later: ["x"], read: ["y"], favorites: [], attended: [], originals: [] });
 });
 
 test("引き継ぎ：たくさんあっても短く縮む", async () => {
@@ -34,22 +34,22 @@ test("引き継ぎ：壊れた文字は読まない（null）", async () => {
 
 test("引き継ぎ：おかしな id は取り除く", async () => {
   const code = "u" + btoa(JSON.stringify({ v: 1, l: ["ok", 5, "", "x".repeat(200), "ok"], r: "no" })).replace(/=+$/, "");
-  assert.deepEqual(await decodeMarks(code), { later: ["ok"], read: [], favorites: [], attended: [] });
+  assert.deepEqual(await decodeMarks(code), { later: ["ok"], read: [], favorites: [], attended: [], originals: [] });
 });
 
 test("引き継ぎ：参加した公演も一緒に引き継げる", async () => {
   const later = ["a"], read = [], favorites = ["b"], attended = ["2018-06-20", "2018-06-20#2", "2005", "2011-03"];
-  assert.deepEqual(await decodeMarks(await encodeMarks({ later, read, favorites, attended })), { later, read, favorites, attended });
+  assert.deepEqual(await decodeMarks(await encodeMarks({ later, read, favorites, attended, originals: [] })), { later, read, favorites, attended, originals: [] });
 });
 
 test("引き継ぎ：参加した公演だけでもリンクにできる", async () => {
   const attended = ["2023-11-04"];
-  assert.deepEqual(await decodeMarks(await encodeMarks({ attended })), { later: [], read: [], favorites: [], attended });
+  assert.deepEqual(await decodeMarks(await encodeMarks({ attended })), { later: [], read: [], favorites: [], attended, originals: [] });
 });
 
 test("引き継ぎ：参加した公演が入る前に作ったリンク（お気に入りあり）も読める", async () => {
   const code = "u" + btoa(JSON.stringify({ v: 1, l: ["x"], r: [], f: ["y"] })).replace(/=+$/, "");
-  assert.deepEqual(await decodeMarks(code), { later: ["x"], read: [], favorites: ["y"], attended: [] });
+  assert.deepEqual(await decodeMarks(code), { later: ["x"], read: [], favorites: ["y"], attended: [], originals: [] });
 });
 
 test("引き継ぎ：参加した公演の、形のおかしい名前は取り除く", async () => {
