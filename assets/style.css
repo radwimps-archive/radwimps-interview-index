@@ -192,7 +192,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .format-tabs button[data-format="text"], .format-tabs button[data-format="video"] { flex-basis: 6.6em; min-width: 6.6em; }
 /* 個人用の「お気に入り」「あとで読む」は、右端にまとめる（広い画面では右に寄る） */
 .format-tabs button[data-format="fav"] { margin-left: auto; border-left-width: 1px; }
-.format-tabs small { margin-left: 4px; font-size: .85em; font-variant-numeric: tabular-nums; opacity: .8; }
+.format-tabs small { margin-left: 4px; font-size: max(12px, .85em); font-variant-numeric: tabular-nums; opacity: .8; }
 .format-tabs small[hidden] { display: none; }
 .format-tabs button:hover { color: var(--ink); background: var(--accent-tint); }
 .format-tabs button[aria-pressed="true"] { flex-grow: 1.2; min-height: 50px; padding-block: 14px 9px; border-color: var(--accent); background: var(--accent); color: var(--white); font-size: 15px; font-weight: 700; }
