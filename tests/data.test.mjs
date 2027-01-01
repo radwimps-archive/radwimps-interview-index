@@ -245,6 +245,20 @@ test("parseSongs：「名義」の列（空欄と RADWIMPS は RADWIMPS の曲�
   assert.equal(r.warnings.length, 0, "名義がちがえば、同じ曲名でも重複にしない");
 });
 
+test("parseSongs：野田洋次郎の名義の曲と、野田洋次郎の提供曲（「提供」の列）", () => {
+  const r = parseSongs([`${SONG_HEAD},名義,長さ,提供`,
+    "PAIN KILLER,PAIN KILLER,配信,2024,9,13,,,,,野田洋次郎,,",
+    "蝶々結び,蝶々結び,シングル,2016,8,17,,,,,Aimer,,作詞・作曲",
+    "テスト1,x,配信,2020,,,,,,,,,作詞",
+    "テスト2,x,配信,2020,,,,,,,illion,,作曲",
+    "テスト3,x,配信,2020,,,,,,,Aimer,,"].join("\n"));
+  assert.deepEqual(r.songs.map((s) => [s.title, s.artist, s.gift]), [["蝶々結び", "Aimer", "作詞・作曲"], ["PAIN KILLER", "野田洋次郎", ""]]);
+  assert.equal(r.errors.length, 3);
+  assert.match(r.errors[0].msg, /歌ったアーティスト/, "提供曲なのに名義が空");
+  assert.match(r.errors[1].msg, /名義「illion」の曲には書きません/);
+  assert.match(r.errors[2].msg, /名義「Aimer」は使えません.*「提供」の列/, "提供の列がないと、ほかのアーティストの名義は使えない");
+});
+
 test("data/songs.csv：書式の問題がない", async () => {
   const { readFileSync } = await import("node:fs");
   const r = parseSongs(readFileSync(new URL("../data/songs.csv", import.meta.url), "utf8"));
