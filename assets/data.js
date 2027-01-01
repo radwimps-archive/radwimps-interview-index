@@ -796,9 +796,13 @@ export const SONG_KINDS = ["アルバム", "シングル", "配信", "サウン�
 export const LYRIC_HOSTS = ["petitlyrics.com", "www.petitlyrics.com", "www.uta-net.com", "uta-net.com", "utaten.com", "www.utaten.com", "j-lyric.net", "music.apple.com", "open.spotify.com", "radwimps.jp"];
 // 「メモ」に書ける長さ。歌詞の本文を書き写してしまわないように、短い一言だけにします。
 export const SONG_NOTE_MAX = 120;
-// 「名義」の列に書ける名前。空欄（または RADWIMPS）は RADWIMPS の曲。illion は野田洋次郎のソロプロジェクトの曲
+// 「名義」の列に書ける名前。空欄（または RADWIMPS）は RADWIMPS の曲。illion は野田洋次郎のソロプロジェクトの曲、
+// 野田洋次郎は野田洋次郎の名義（ソロ）の曲
 // （RADWIMPS 以外の名義の曲は、楽曲一覧には出すが、SET LIST のランキング・ライブ未演奏には入れない）
-export const SONG_ARTISTS = ["RADWIMPS", "illion"];
+export const SONG_ARTISTS = ["RADWIMPS", "illion", "野田洋次郎"];
+// 「提供」の列：野田洋次郎がほかのアーティストに提供した曲のとき、野田洋次郎が担当したこと（例：作詞・作曲、作詞）を書きます。
+// この列を書いた行は、「名義」に歌ったアーティストの名前（例：Aimer）を書きます（SONG_ARTISTS 以外の名前も書けます）。
+export const SONG_GIFT_MAX = 30;
 // 「長さ」の列：曲の長さを「分:秒」で書きます（例：4:05）。SET LIST の「オリジナル」（自分で作るセトリ）で、合計の時間を出すのに使います。
 // 配信されている版（ふつうはその曲が初めて出た作品の版）の長さ。わからない曲は空欄にします（合計には入りません）
 export const songSeconds = (v) => {
@@ -810,7 +814,7 @@ export const lengthLabel = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).
 
 const SONG_COLUMNS = {
   "曲名": "title", "読み": "yomi", "初めて出た作品": "work", "種類": "kind", "年": "y", "月": "m", "日": "d",
-  "アルバム": "album", "タイアップ": "tieup", "歌詞URL": "lyrics", "メモ": "note", "名義": "artist", "長さ": "len"
+  "アルバム": "album", "タイアップ": "tieup", "歌詞URL": "lyrics", "メモ": "note", "名義": "artist", "長さ": "len", "提供": "gift"
 };
 const SONG_REQUIRED = ["曲名", "年"];
 
@@ -837,8 +841,15 @@ export function parseSongs(text) {
     const kind = nfkc(get("kind"));
     if (kind && !SONG_KINDS.includes(kind)) err(line, `種類「${kind}」は使えません。${SONG_KINDS.join("・")} のどれかを書いてください`);
     const artistRaw = nfkc(get("artist"));
+    const gift = nfkc(get("gift"));
     const artist = SONG_ARTISTS.find((a) => a.toLowerCase() === artistRaw.toLowerCase()) ?? artistRaw;
-    if (artist && !SONG_ARTISTS.includes(artist)) err(line, `名義「${artist}」は使えません。RADWIMPS の曲は空欄、ほかは ${SONG_ARTISTS.slice(1).join("・")} のどれかを書いてください`);
+    if (gift) {
+      // 提供曲：名義は歌ったアーティスト（RADWIMPS・illion・野田洋次郎の名義の曲には「提供」を書かない）
+      if (!artistRaw) err(line, "「提供」を書いた行は、「名義」に歌ったアーティストの名前を書いてください");
+      else if (SONG_ARTISTS.includes(artist)) err(line, `「提供」は、ほかのアーティストに提供した曲だけに書きます（名義「${artist}」の曲には書きません）`);
+      if ([...gift].length > SONG_GIFT_MAX) err(line, `「提供」が長すぎます（${SONG_GIFT_MAX}文字まで。例：作詞・作曲）`);
+      if ([...artistRaw].length > 40) err(line, "名義が長すぎます（40文字まで）");
+    } else if (artist && !SONG_ARTISTS.includes(artist)) err(line, `名義「${artist}」は使えません。RADWIMPS の曲は空欄、ほかは ${SONG_ARTISTS.slice(1).join("・")} のどれかを書いてください（ほかのアーティストに提供した曲なら、「提供」の列も書きます）`);
     const key = `${artist === "RADWIMPS" ? "" : artist}|${nfkc(title).toLowerCase()}`;
     if (title && seen.has(key)) warn(line, `曲名「${title}」は ${seen.get(key)} 行目にもあります`);
     else if (title) seen.set(key, line);
@@ -859,7 +870,7 @@ export function parseSongs(text) {
     if (errors.length > before) continue;
     const [y, m, d] = date.split("-").map((v) => (v ? +v : 0));
     songs.push({ line, i: songs.length, title, yomi, work: get("work"), kind: kind || "アルバム", y, m, d,
-      album: get("album"), tieup: get("tieup"), lyrics, note, artist: artist === "RADWIMPS" ? "" : artist, len });
+      album: get("album"), tieup: get("tieup"), lyrics, note, artist: artist === "RADWIMPS" ? "" : artist, len, gift });
   }
   songs.sort((a, b) => a.y - b.y || a.m - b.m || a.d - b.d || a.i - b.i);
   return { songs, errors, warnings };

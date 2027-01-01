@@ -7,7 +7,7 @@
 //   ・曲の長さ（data/songs.csv の「長さ」）から、合計の時間を出す。長さがわからない曲は合計に入れず、その数を出す
 //   ・いくつでも作れる（「＋ 新しく作る」）。作ったセトリは、見ている人のブラウザの中だけに保存する（サーバーには送らない）
 //   ・ほかの端末へは、記事一覧の「保存データの管理」の引き継ぎ用のリンクとファイルで運べる（処理は originals.js）
-// 曲は data/songs.csv の全部（illion の曲・劇伴も）から選べる。曲名と名義で覚えるので、楽曲一覧の曲名を変えると、その曲は「楽曲一覧にない曲」になる。
+// 曲は data/songs.csv の全部（illion・野田洋次郎の名義の曲、野田洋次郎の提供曲、劇伴も）から選べる。曲名と名義で覚えるので、楽曲一覧の曲名を変えると、その曲は「楽曲一覧にない曲」になる。
 // 同じブラウザでこのページを2つ開いていても消し合わないよう、変えるたびに保存してある最新を読み直してから当て、ほかのタブで変わったら読み直す。
 
 import { parseSongs, lengthLabel } from "./data.js";
@@ -96,7 +96,8 @@ export function durationLabel(sec) {
   const p = (n) => String(n).padStart(2, "0");
   return hh ? `${hh}時間${p(mm)}分${p(ss)}秒` : `${mm}分${p(ss)}秒`;
 }
-const artistLabel = (s) => s?.artist || "RADWIMPS";
+// 名義：空欄は RADWIMPS。野田洋次郎がほかのアーティストに提供した曲は「Aimer（野田洋次郎 提供）」のように出す
+const artistLabel = (s) => (s?.gift ? `${s.artist}（野田洋次郎 提供）` : s?.artist || "RADWIMPS");
 // 見出し。曲が1曲もないときは名前欄も出さないので、見出しも出さない
 const listTitle = (l) => (!l.items.length ? "" : l.mode === "name" ? l.name.trim() || "（名前を入れてください）" : l.mode === "untitled" ? "無題" : "");
 // 作ったセトリを選ぶ一覧での名前（「名前を付ける」で名前が空のときは「無題」、まだ選んでいないときは「名前未定」）
@@ -381,7 +382,7 @@ export function setupOriginal(el0, picksFn) {
 export function setOriginalSongs(text) {
   const { songs } = parseSongs(text);
   catalog = songs.map((s) => ({ ...s, k: keyOf(s.artist, s.title),
-    hay: [s.title, s.yomi, s.work, s.album, s.artist || "RADWIMPS", s.tieup].filter(Boolean).join(" ") }));
+    hay: [s.title, s.yomi, s.work, s.album, s.artist || "RADWIMPS", s.gift ? "野田洋次郎 提供曲" : "", s.tieup].filter(Boolean).join(" ") }));
   byKey = new Map(); byTitle = new Map();
   for (const s of catalog) {
     if (!byKey.has(s.k)) byKey.set(s.k, s);

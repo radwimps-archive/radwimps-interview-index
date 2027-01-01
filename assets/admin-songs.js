@@ -7,12 +7,13 @@
 //   ・合鍵（アクセストークン）は、記事一覧の運営管理（記事の管理）で登録したものを、そのまま使います。
 //   ・合鍵がなくても「保存せずに試す」で試せます（直した CSV はファイルに書き出せます）。
 
-import { parseCSV, toCSVLine, parseSongs, SONG_KINDS, SONG_ARTISTS, SONG_NOTE_MAX, LYRIC_HOSTS } from "./data.js";
+import { parseCSV, toCSVLine, parseSongs, SONG_KINDS, SONG_ARTISTS, SONG_GIFT_MAX, SONG_NOTE_MAX, LYRIC_HOSTS } from "./data.js";
 import { Table } from "./csv-table.js"; // 読み込んだ CSV と、まだ保存していない変更
 import { h, downloadFile } from "./ui.js";
 import { STORE_TOKEN, STORE_REPO, lsGet, lsSet, repoName, GhError, GitHub, saveBranch } from "./github.js";
 
 const nf = (s) => String(s ?? "").normalize("NFKC").trim();
+const GIFT = "__gift"; // 名義の選択肢「ほかのアーティスト（野田洋次郎の提供曲）」
 const oneLine = (s) => String(s ?? "").replace(/\s*\n\s*/g, " ").trim();
 
 // 曲は「年」「月」「日」の順に並んでいる（同じ日の曲は、作品の曲順のまま）。新しい曲は、同じ日付の曲の最後に入る
@@ -232,7 +233,14 @@ function buildSheet() {
 
   F.name = h("input", { type: "text", autocomplete: "off", placeholder: "例：前前前世" });
   F.yomi = h("input", { type: "text", autocomplete: "off", placeholder: "例：ぜんぜんぜんせ" });
-  F.artist = h("select", { "aria-label": "名義" }, ...SONG_ARTISTS.map((a) => opt(a)));
+  // 名義：RADWIMPS・illion・野田洋次郎のほかに、「ほかのアーティスト（野田洋次郎の提供曲）」を選ぶと、歌ったアーティストと、野田洋次郎が担当したことを書く欄が出る
+  F.artist = h("select", { "aria-label": "名義" }, ...SONG_ARTISTS.map((a) => opt(a)), opt(GIFT, "ほかのアーティスト（野田洋次郎の提供曲）"));
+  F.giftArtist = h("input", { type: "text", autocomplete: "off", maxlength: "40", placeholder: "例：Aimer" });
+  F.gift = h("input", { type: "text", autocomplete: "off", maxlength: String(SONG_GIFT_MAX), placeholder: "例：作詞・作曲" });
+  F.giftBox = h("div", { class: "hadm-fields", hidden: "" },
+    field("歌ったアーティスト", F.giftArtist, "楽曲一覧では、この名前の札と「野田洋次郎 提供」の札が出ます。"),
+    field("野田洋次郎が担当したこと", F.gift, "例：作詞・作曲、作詞、作曲。歌で参加しただけの曲・プロデュースだけの曲・カバーは入れません。"));
+  F.artist.addEventListener("change", () => { F.giftBox.hidden = F.artist.value !== GIFT; });
   F.kind = h("select", { "aria-label": "種類" }, ...SONG_KINDS.map((k) => opt(k, k === "配信" ? "配信（配信シングル）" : k)));
   F.y = h("input", { type: "text", inputmode: "numeric", maxlength: "4", autocomplete: "off", placeholder: "2026", "aria-label": "発売日の年" });
   F.m = h("select", { "aria-label": "発売日の月" }, opt("", "—"), ...Array.from({ length: 12 }, (_, i) => opt(String(i + 1))));
@@ -246,7 +254,8 @@ function buildSheet() {
   F.form.append(h("div", { class: "hadm-fields" },
     field("曲名（必須）", F.name, "同じ曲名の曲がほかの作品にもあるとき（シングルのカップリングがアルバムにも入るなど）は、同じ書き方にそろえます。"),
     field("読み（ひらがな）", F.yomi, "50音順の並びに使います。英語や数字で始まる曲は空でかまいません（「英数字」にまとまります）。"),
-    field("名義", F.artist, "RADWIMPS 以外の名義（illion）の曲は、SET LIST のランキングなどには入りません。"),
+    field("名義", F.artist, "RADWIMPS 以外の名義（illion・野田洋次郎・提供曲）の曲は、SET LIST のランキングなどには入りません。"),
+    F.giftBox,
     field("種類", F.kind, "初めて出た作品の種類です。配信だけの曲は「配信」（一覧では「配信シングル」と出ます）。"),
     h("div", { class: "admfield" }, h("span", { text: "発売日（年は必須。わかる所まで）" }),
       h("div", { class: "datein" }, F.y, h("span", { text: "年" }), F.m, h("span", { text: "月" }), F.d, h("span", { text: "日" }))),
@@ -286,8 +295,10 @@ function openEditor(index) {
   A.editing = { index, orig: r ? toCSVLine(r) : null };
   const c = (n) => (r ? T.cell(r, n) : "");
   F.name.value = c("曲名"); F.yomi.value = c("読み");
-  const artist = nf(c("名義"));
-  F.artist.value = SONG_ARTISTS.find((a) => a.toLowerCase() === artist.toLowerCase()) || SONG_ARTISTS[0];
+  const artist = nf(c("名義")), gift = nf(c("提供"));
+  F.artist.value = gift ? GIFT : SONG_ARTISTS.find((a) => a.toLowerCase() === artist.toLowerCase()) || SONG_ARTISTS[0];
+  F.giftArtist.value = gift ? artist : ""; F.gift.value = gift;
+  F.giftBox.hidden = F.artist.value !== GIFT;
   F.kind.value = SONG_KINDS.includes(nf(c("種類"))) ? nf(c("種類")) : SONG_KINDS[0];
   F.y.value = r ? nf(c("年")) : String(new Date().getFullYear());
   F.m.value = nf(c("月")) ? String(+nf(c("月"))) : ""; F.d.value = nf(c("日")) ? String(+nf(c("日"))) : "";
@@ -336,7 +347,9 @@ function formToCells() {
   const base = A.editing.index === null ? null : T.rows[A.editing.index];
   const map = { "曲名": oneLine(F.name.value), "読み": nf(F.yomi.value).replace(/\s+/g, ""), "初めて出た作品": oneLine(F.work.value), "種類": F.kind.value,
     "年": nf(F.y.value), "月": F.m.value, "日": F.d.value, "アルバム": oneLine(F.album.value), "タイアップ": oneLine(F.tieup.value),
-    "歌詞URL": F.lyrics.value.trim(), "メモ": oneLine(F.note.value), "名義": F.artist.value === "RADWIMPS" ? "" : F.artist.value,
+    "歌詞URL": F.lyrics.value.trim(), "メモ": oneLine(F.note.value),
+    "名義": F.artist.value === GIFT ? oneLine(F.giftArtist.value) : F.artist.value === "RADWIMPS" ? "" : F.artist.value,
+    "提供": F.artist.value === GIFT ? oneLine(F.gift.value) : "",
     "長さ": nf(F.len.value).replace(/\s+/g, "").replace(/：/g, ":") };
   return T.header.map((col, i) => (col in map ? String(map[col] ?? "") : base ? base[i] ?? "" : ""));
 }

@@ -65,8 +65,10 @@ const youtube = (id) => `https://www.youtube.com/watch?v=${id}`;
 
 // 絞り込み：「シングル」には、CD のシングルと配信のシングル（データの種類が「配信」）の両方が入ります
 const SINGLE_KINDS = ["シングル", "配信"];
-// 「illion」は、野田洋次郎のソロプロジェクト illion の曲だけ（「すべて」や種類のタブには、illion の曲も入ります）
-const FILTERS = [{ slug: "all", name: "すべて" }, ...SONG_KINDS.filter((k) => k !== "配信").map((k) => ({ slug: k, name: k })), { slug: "tieup", name: "タイアップ" }, { slug: "illion", name: "illion" }];
+// 「illion」は、野田洋次郎のソロプロジェクト illion の曲だけ、「野田洋次郎」は野田洋次郎の名義の曲だけ、「提供曲」は野田洋次郎がほかのアーティストに提供した曲だけ
+// （「すべて」や種類のタブには、これらの曲も入ります）
+const FILTERS = [{ slug: "all", name: "すべて" }, ...SONG_KINDS.filter((k) => k !== "配信").map((k) => ({ slug: k, name: k })), { slug: "tieup", name: "タイアップ" },
+  { slug: "illion", name: "illion" }, { slug: "noda", name: "野田洋次郎" }, { slug: "gift", name: "提供曲" }];
 // 曲の札に出す名前（「配信」は「配信シングル」と出す）
 const kindLabel = (k) => (k === "配信" ? "配信シングル" : k);
 let songs = [], current = "all", query = "", order = "date";
@@ -136,7 +138,7 @@ function load(songText, articleText, historyText) {
     const sortKey = kanaKey(s.yomi || base);
     const list = find(base, s.artist);
     return { ...s, base, sortKey, row: rowOf(sortKey), articles: list.length, articleList: list, video: videos.get(norm(base)) || null,
-      _h: norm([s.title, s.work, s.album, s.tieup, s.note, kindLabel(s.kind), s.artist, tagSearchWords(tagsForNames(tagIndex, [s.title, base].filter(Boolean)))].join(" ")) };
+      _h: norm([s.title, s.work, s.album, s.tieup, s.note, kindLabel(s.kind), s.artist, s.gift ? `野田洋次郎 提供曲 ${s.gift}` : "", tagSearchWords(tagsForNames(tagIndex, [s.title, base].filter(Boolean)))].join(" ")) };
   });
 }
 
@@ -152,7 +154,8 @@ function renderFilters() {
 }
 
 function match(s, kind, q) {
-  const ok = kind === "all" || (kind === "tieup" ? !!s.tieup : kind === "illion" ? s.artist === "illion" : kind === "シングル" ? SINGLE_KINDS.includes(s.kind) : s.kind === kind);
+  const ok = kind === "all" || (kind === "tieup" ? !!s.tieup : kind === "illion" ? s.artist === "illion" : kind === "noda" ? s.artist === "野田洋次郎"
+    : kind === "gift" ? !!s.gift : kind === "シングル" ? SINGLE_KINDS.includes(s.kind) : s.kind === kind);
   if (!ok) return false;
   return !q || s._h.includes(q);
 }
@@ -165,7 +168,7 @@ function songItem(s, inRelease) {
   const meta = inRelease ? null : el("p", { class: "song-meta" },
     el("time", { text: dateLabel(s) }),
     el("span", { class: "song-kind", text: kindLabel(s.kind) }),
-    artistTag(s),
+    ...artistTags(s),
     linkBox ? workBtn(`「${s.work || s.title}」`, linkBox) : s.work && s.work !== s.title ? el("span", { text: s.kind === "動画公開" ? s.work : `「${s.work}」` }) : null);
   // 曲名の下に出す一言は、タイアップと、メジャーデビューシングルの印だけ（ほかの「メモ」は、画面には出さない。歌のない曲の判定などにだけ使う）
   const subs = [];
@@ -206,9 +209,12 @@ function songItem(s, inRelease) {
   const edit = adminApi ? el("p", { class: "hist-edits" }, el("button", { type: "button", class: "hist-edit", "data-songedit": String(s.line), "aria-label": `「${s.title}」を直す`, text: "直す" })) : null;
   return el("li", { class: "song-item" }, el("div", { class: "song-head" }, title, art), panel, meta, linkBox, ...subs, edit);
 }
-// RADWIMPS 以外の名義（illion）の曲につける札
-function artistTag(s) {
-  return s.artist ? el("span", { class: "song-kind song-artist", text: s.artist }) : null;
+// RADWIMPS 以外の名義（illion・野田洋次郎）の曲につける札。提供曲は、歌ったアーティストの札と「野田洋次郎 提供（作詞・作曲）」の札
+// （戻り値は札の配列。呼ぶところでは ...artistTags(s) と広げて渡す）
+function artistTags(s) {
+  if (!s.artist) return [];
+  const tag = el("span", { class: "song-kind song-artist", text: s.artist });
+  return s.gift ? [tag, el("span", { class: "song-kind song-gift", text: `野田洋次郎 提供（${s.gift}）` })] : [tag];
 }
 function releasePanel(kind, work, base, artist = "RADWIMPS") {
   if (CD_KINDS.includes(kind)) return buyPanel(work, artist);
@@ -289,7 +295,7 @@ function render() {
       ol.append(el("li", { class: "hist-item song-release" },
         el("p", { class: "hist-meta" }, f.m ? el("time", { text: monthDay(f) }) : null,
           el("button", { type: "button", class: "song-fold-btn", "aria-expanded": String(!shut), "aria-controls": olId, title: "押すと、この作品の曲を開く・閉じる" }, `${items.length} 曲`)),
-        el("p", { class: "song-release-work" }, cdBuy ? workBtn(work, cdBuy) : el("span", { text: work }), el("span", { class: "song-kind", text: kindLabel(f.kind) }), artistTag(f)),
+        el("p", { class: "song-release-work" }, cdBuy ? workBtn(work, cdBuy) : el("span", { text: work }), el("span", { class: "song-kind", text: kindLabel(f.kind) }), ...artistTags(f)),
         cdBuy,
         el("ol", { class: "song-items", id: olId, hidden: shut }, ...items.map((x) => songItem(x, true)))));
     }
