@@ -351,3 +351,11 @@ test("normalizeSongLength：iPhone の数字のキーボードでも曲の長さ
   assert.equal(songSeconds(normalizeSongLength("45秒")), 45);
   assert.equal(songSeconds(normalizeSongLength("45")), 0); // 2けた以下は分か秒かわからないので、注意が出る
 });
+
+test("楽曲の管理の長さの欄は、「:」を打てるキーボードを出す（数字だけのキーボードにしない）", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../assets/admin-songs.js", import.meta.url), "utf8");
+  const line = src.split("\n").find((l) => l.includes("F.len = h(\"input\""));
+  assert.ok(line, "長さの欄が見つかりません");
+  assert.doesNotMatch(line, /inputmode:\s*"(numeric|decimal|tel)"/, "iPhone では「:」のないキーボードになります");
+});
