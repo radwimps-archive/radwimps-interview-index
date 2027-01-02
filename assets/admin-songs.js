@@ -250,8 +250,10 @@ function buildSheet() {
   F.tieup = h("input", { type: "text", autocomplete: "off", placeholder: "例：映画『君の名は。』主題歌" });
   F.lyrics = h("input", { type: "url", inputmode: "url", autocomplete: "off", spellcheck: "false", placeholder: "https://petitlyrics.com/lyrics/…" });
   F.note = h("input", { type: "text", autocomplete: "off", maxlength: String(SONG_NOTE_MAX), placeholder: "例：インスト（歌のない曲）" });
-  // iPhone の数字のキーボードには「:」がないので、数字だけ打てば「:」を自動で入れる（「405」→「4:05」）。「4分5秒」「4.05」なども、欄を離れたときに「4:05」にそろえる
-  F.len = h("input", { type: "text", inputmode: "numeric", maxlength: "6", autocomplete: "off", placeholder: "例：405（4:05 になります）" });
+  // 長さは「4:05」と「:」を打つので、ふつうのキーボードを出す（inputmode="numeric" だと、iPhone では「:」のない数字だけのキーボードになるため使わない。
+  // iPhone では、キーボードの「123」を押すと、数字と「:」が同じ画面に出ます）。
+  // 数字だけ打ったときも「:」を自動で入れ（「405」→「4:05」）、「4分5秒」「4.05」なども、欄を離れたときに「4:05」にそろえる
+  F.len = h("input", { type: "text", inputmode: "text", maxlength: "6", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", placeholder: "例：4:05" });
   F.len.addEventListener("input", () => {
     const d = F.len.value.normalize("NFKC").replace(/:/g, "");
     if (/^\d{3,4}$/.test(d)) F.len.value = normalizeSongLength(d); // 打っている途中でも「4:05」の形で見せる
@@ -268,7 +270,7 @@ function buildSheet() {
     field("初めて出た作品", F.work, "アルバム名・シングル名。同じ作品の曲は、発売順の一覧で1つにまとまるので、同じ書き方にそろえます。"),
     field("アルバム（あとで入ったアルバム）", F.album, "配信やシングルの曲が、あとでアルバムに入ったときのアルバム名。"),
     field("タイアップ", F.tieup, "曲名の下に出ます。"),
-    field("長さ（分:秒）", F.len, "数字だけ打てば「:」が入ります（例：405 → 4:05、1005 → 10:05。「4分5秒」でも可）。配信されている版（ふつうは初めて出た作品の版）の長さです。SET LIST の「オリジナル」で、合計の時間を出すのに使います。わからなければ空でかまいません。"),
+    field("長さ（分:秒）", F.len, "「分:秒」で入れます（例：4:05）。📱iPhone はキーボードの「123」で数字と「:」が出ます。数字だけ（405）や「4分5秒」でも 4:05 になります。配信されている版（ふつうは初めて出た作品の版）の長さです。SET LIST の「オリジナル」で、合計の時間を出すのに使います。わからなければ空でかまいません。"),
     field("歌詞URL", F.lyrics, `歌詞の掲載を許諾されている歌詞サイトの、曲のページ（${lyricHosts.join("・")}）。空なら、プチリリの中を曲名で探すリンクになります。`),
     field("メモ", F.note, `画面には出ません（「メジャーデビュー」で始まるものだけ曲名の下に出ます）。「インスト」「スキット」「歌詞非公開」で始めると「歌詞」のボタンを出しません。${SONG_NOTE_MAX}文字まで。歌詞の本文は書けません。`)));
 
