@@ -3,6 +3,7 @@
 //   ・上の検索窓（ほかのタブと同じ窓）で曲を探し、曲の右の「＋」を押すと、セトリのいちばん下に足す
 //   ・検索窓が空のときは、「おすすめの曲」として、ライブでよく演奏される曲（ランキングの上位）を出す
 //   ・ライブ名は、曲を並べ終わってから「名前を付ける」「無題」「名前なし」から選ぶ（曲の一覧の下。選ぶまでは「名前未定」）
+//     名前は入力して「決定」（キーボードの完了・Enter でも）を押したときに反映する
 //   ・曲は「曲名・長さ」と名義だけを出す（作品名・アルバム名は出さない）
 //   ・曲の長さ（data/songs.csv の「長さ」）から、合計の時間を出す。長さがわからない曲は合計に入れず、その数を出す
 //   ・いくつでも作れる（「＋ 新しく作る」）。作ったセトリは、見ている人のブラウザの中だけに保存する（サーバーには送らない）
@@ -33,6 +34,7 @@ let store = { cur: "", lists: [] };
 let query = "";
 let confirm = "";        // 確かめ中の操作（"remove"：セトリを消す・"clear"：曲をすべて外す）
 let notice = "";         // 画面に出しているお知らせ
+let nameDraft = null;    // 入力したが、まだ「決定」していないライブ名 { id, value }
 
 const keyOf = (artist, title) => `${fold(artist || "radwimps")}|${fold(title)}`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -146,23 +148,47 @@ function nameBlock(l) {
   const group = el("div", { class: "og-modes" },
     ...NAME_MODES.map((m) => el("label", { class: "og-mode" },
       el("input", { type: "radio", name: "ogMode", value: m.value, checked: l.mode === m.value }), el("span", { text: m.label }))));
-  const input = el("input", { type: "text", class: "og-name", maxlength: String(MAX_NAME), autocomplete: "off", placeholder: "例：わたしの RADWIMPS LIVE 2026", "aria-label": "ライブ名", value: l.name });
-  input.hidden = l.mode !== "name";
   const id = l.id;
+  // 入力しただけでは反映しない。「決定」（またはキーボードの完了・Enter）で反映する（運営の希望 2027-01-02）。
+  // 決定する前に曲を動かしたりして作り直しても、入力中の名前は消えないよう nameDraft に残す
+  const typed = nameDraft && nameDraft.id === id ? nameDraft.value : l.name;
+  const input = el("input", { type: "text", class: "og-name", maxlength: String(MAX_NAME), autocomplete: "off", enterkeyhint: "done", placeholder: "例：わたしの RADWIMPS LIVE 2026", "aria-label": "ライブ名", "aria-describedby": "ogNameState", value: typed });
+  const ok = el("button", { type: "submit", class: "sl-clear og-name-ok", text: "決定" });
+  const state = el("p", { class: "og-name-state", id: "ogNameState" });
+  const saved = () => (store.lists.find((y) => y.id === id)?.name || "");
+  const paint = (done) => {
+    const dirty = input.value !== saved();
+    state.textContent = dirty ? "まだ反映していません。「決定」を押すと反映されます。" : done ? "反映しました。" : "";
+    state.classList.toggle("og-name-dirty", dirty);
+  };
+  const form = el("form", { class: "og-nameform", novalidate: true }, el("div", { class: "og-namerow" }, input, ok), state);
+  form.hidden = l.mode !== "name";
+  paint(false);
   group.addEventListener("change", (e) => {
     const r = e.target.closest("input[type=radio]");
     if (!r) return;
     change(() => { const x = store.lists.find((y) => y.id === id); if (x) x.mode = r.value; });
-    input.hidden = r.value !== "name";
+    form.hidden = r.value !== "name";
     updateHead();
     if (r.value === "name") input.focus();
   });
   input.addEventListener("input", () => {
-    change(() => { const x = store.lists.find((y) => y.id === id); if (x) { x.name = input.value.slice(0, MAX_NAME); x.mode = "name"; } });
+    nameDraft = { id, value: input.value.slice(0, MAX_NAME) };
+    paint(false);
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = input.value.slice(0, MAX_NAME).trim();
+    const stored = change(() => { const x = store.lists.find((y) => y.id === id); if (x) { x.name = name; x.mode = "name"; } });
+    nameDraft = null;
+    input.value = name;
+    paint(true);
     updateHead();
+    input.blur(); // スマホでは、キーボードを閉じて見出しが見えるように
+    say((name ? `ライブ名を「${name}」にしました。` : "ライブ名を空にしました。") + (stored ? "" : "このブラウザでは保存できないため、ページを閉じると消えます。"));
   });
   return el("fieldset", { class: "og-namebox", "aria-describedby": "ogNameHint" }, el("legend", { text: "ライブ名" }),
-    el("p", { class: "og-hint", id: "ogNameHint", text: "曲を並べ終わったら、名前を付けるかどうかを選んでください（あとから何度でも変えられます）。" }), group, input);
+    el("p", { class: "og-hint", id: "ogNameHint", text: "曲を並べ終わったら、名前を付けるかどうかを選んでください。名前は入力して「決定」を押すと反映されます（あとから何度でも変えられます）。" }), group, form);
 }
 // 名前・曲数・合計・選ぶ一覧の名前だけを書き換える（入力中の欄を作り直さないように）
 function updateHead() {
