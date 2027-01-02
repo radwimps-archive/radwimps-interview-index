@@ -809,6 +809,23 @@ export const songSeconds = (v) => {
   const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(v ?? "").normalize("NFKC").trim());
   return m ? +m[1] * 60 + +m[2] : 0;
 };
+// 入力された長さを「分:秒」の形にそろえる（楽曲の管理の入力欄で使う。iPhone の数字のキーボードには「:」がないため）
+//   「405」→「4:05」、「1005」→「10:05」（数字だけなら、最後の2けたを秒にする）
+//   「4分5秒」「4分05秒」→「4:05」、「45秒」→「0:45」、「4分」→「4:00」
+//   「4.05」「4 05」「4'05」「4：05」→「4:05」
+//   そろえられないもの（「45」のように2けた以下の数字だけ、秒が60以上など）は、そのまま返す（書式のチェックで注意が出る）
+export const normalizeSongLength = (v) => {
+  const s = String(v ?? "").normalize("NFKC").trim();
+  const t = s.replace(/\s+/g, "");
+  if (!t) return "";
+  const pack = (m, sec) => (+sec < 60 && +m < 100 ? `${+m}:${String(+sec).padStart(2, "0")}` : t);
+  let m;
+  if ((m = /^(\d{1,2})分(?:(\d{1,2})秒?)?$/.exec(t))) return pack(m[1], m[2] ?? 0);
+  if ((m = /^(\d{1,2})秒$/.exec(t))) return pack(0, m[1]);
+  if ((m = /^(\d{3,4})$/.exec(t))) return pack(t.slice(0, -2), t.slice(-2));
+  if ((m = /^(\d{1,2})\s*[:.'’′,、。]\s*(\d{1,2})$/.exec(s))) return m[2].length === 2 ? pack(m[1], m[2]) : t;
+  return t;
+};
 // 秒 → 「4:05」
 export const lengthLabel = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
 

@@ -337,3 +337,17 @@ test("parseSongs：「長さ」の列（分:秒。全角の数字・コロンも
   assert.equal(songSeconds("12:61"), 0);
   assert.equal(lengthLabel(65), "1:05");
 });
+
+test("normalizeSongLength：iPhone の数字のキーボードでも曲の長さを入れられる", async () => {
+  const { normalizeSongLength, songSeconds } = await import("../assets/data.js");
+  const cases = {
+    "405": "4:05", "1005": "10:05", "042": "0:42", "4:05": "4:05", "４：０５": "4:05", " 4:05 ": "4:05",
+    "4分5秒": "4:05", "4分05秒": "4:05", "4分": "4:00", "45秒": "0:45", "4.05": "4:05", "4 05": "4:05", "4'05": "4:05",
+    "": "", "45": "45", "999": "999", "4:5": "4:5", "4:75": "4:75", "abc": "abc"
+  };
+  for (const [input, want] of Object.entries(cases)) assert.equal(normalizeSongLength(input), want, input);
+  // そろえた形は、サイトの決まり（songSeconds）でそのまま読める
+  assert.equal(songSeconds(normalizeSongLength("405")), 245);
+  assert.equal(songSeconds(normalizeSongLength("45秒")), 45);
+  assert.equal(songSeconds(normalizeSongLength("45")), 0); // 2けた以下は分か秒かわからないので、注意が出る
+});
